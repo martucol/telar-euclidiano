@@ -6,6 +6,7 @@
 - [Algoritmo generativo, protector de pantallas](https://martucol.github.io/telar-euclidiano/auto)
 - [Link de descarga en ZIP](https://github.com/martucol/telar-euclidiano/archive/refs/heads/main.zip)
 - [Repositorio completo](https://github.com/martucol/telar-euclidiano)
+- [Video explicativo](https://youtu.be/tZDl7qVH3oI)
 
 
 
@@ -206,9 +207,13 @@ Bucle (cada frame):
 
 ### Anexo D. Capturas
 
+![Captura de la herramienta online](img/herramienta.png)
+*Captura de la herramienta web*
+
 
 ![E(4,9), sin acentos](img/E4-9.png)
 *E(4,9), sin acentos*
+
 
 ![E(4,9) con acento E(3,4)](img/telar-euclidiano-4,9,a3.png)
 *E(4,9) con acento E(3,4)*
@@ -216,14 +221,18 @@ Bucle (cada frame):
 ![E(12,15) con acento E(6,12)](img/telar-euclidiano-12,15,a6.png)
 *E(12,15) con acento E(6,12)*
 
+
 ![E(6,16) con acento E(1,6)](img/telar-euclidiano-6,16,a1.png)
 *E(6,16) con acento E(1,6)*
+
 
 ![E(15,21) con acento E(12,15)](img/telar-euclidiano-15,21,a12.png)
 *E(15,21) con acento E(12,15)*
 
+
 ![E(8,19) con acento E(4,8)](img/telar-euclidiano-8,19,a4.png)
 *E(8,19) con acento E(4,8)*
+
 
 ![E(11,22) con acento E(2,11)](img/telar-euclidiano-11,22,a2.png)
 *E(11,22) con acento E(2,11)*
