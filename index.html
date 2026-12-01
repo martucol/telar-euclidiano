@@ -243,9 +243,9 @@
     </div>
   <section id="sAleatorio">
     <label>cant. colores <input id="aColores" type="number" min="2" max="8" value="3"></label>
-    <label>n mín <input id="aMin" type="number" min="3" value="3"></label>
-    <label>n máx <input id="aMax" type="number" min="2" value="29"></label>
-    <label>acento <input id="aAcento" type="checkbox"></label>
+    <label>n (total pasos) mín <input id="aMin" type="number" min="3" value="3"></label>
+    <label>n (total pasos) máx <input id="aMax" type="number" min="2" value="29"></label>
+    <label>usar acento <input id="aAcento" type="checkbox"></label>
     <!-- solo visible con acento. se mueve abajo de "acento" (aleatorio) o de "a" (custom) -->
     <div id="bloqueAcento" hidden>
       <label>⌙ color <span><input id="hexAcento" placeholder="#ffffff"><span class="muestra"></span></span></label>
@@ -255,10 +255,10 @@
   </section>
 
   <section id="sCustom" hidden>
+    <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
     <label>n (total pasos) <input id="eN" type="number" min="2" value="31"></label>
     <label>k (cambios de color)<input id="eK" type="number" min="1" value="9"></label>
     <label>a (acento) <input id="eA" type="number" min="0" value="7"></label>
-    <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
     <button id="bExacto">Generar (r)</button>
   </section>
 
