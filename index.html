@@ -19,7 +19,7 @@
     canvas { display: block; }
 
     #panel {
-      width: 220px;
+      width: 280px;
       flex-shrink: 0;
       padding: 30px 24px;
       border-right: 1px solid var(--foreground);
@@ -37,6 +37,14 @@
       border-bottom: 1px solid var(--foreground);
       font-size: 16px;
     }
+    #receta p { margin: 0 0 8px; }
+    /* una vuelta de la secuencia, como unidimensional.html: un hilo por paso,
+       abajo un punto por cada k y, con acento, un punto por cada a */
+    .tira { display: grid; margin-bottom: 14px; }
+    .tira span { height: 4px; }
+    .tira .hilo { height: 36px; margin-bottom: 6px; }
+    .tira .punto { width: 4px; border-radius: 50%; place-self: center; background: var(--foreground); }
+    .tira .acento { width: 8px; height: 8px; }
     #lienzo { flex: 1; overflow: hidden; }
 
     h1 {
@@ -226,7 +234,7 @@
       <label><input placeholder="#ffffff"><span class="muestra"></span></label>
       <label><input placeholder="#ffffff"><span class="muestra"></span></label>
     </details>
-    <label>grosor (px) <input id="grosor" type="number" min="1" value="16"></label>
+    <label>grosor (px) <input id="grosor" type="number" min="1" value="10"></label>
 
   </section>
   <div id="modo">
@@ -255,7 +263,7 @@
   </section>
 
   <section id="leyenda">
-    <p id="receta"></p>
+    <div id="receta"></div>
     <button id="bCompleto">Guardar PNG (g)</button>
     <button id="bTile">Guardar tile (t)</button>
   </section>
@@ -281,7 +289,7 @@
 
 // ---------- PARÁMETROS INICIALES ----------
 const CONFIG = {
-  grosorHilo: 16,      // px por "hilo". la cantidad de "hilos" horizontales y verticales se calcula a partir del ancho / alto del lienzo
+  grosorHilo: 10,      // px por "hilo". la cantidad de "hilos" horizontales y verticales se calcula a partir del ancho / alto del lienzo
   nColores: 3,         // se eligen aleatoriamente de la paleta. con acento: 1 para el acento, el resto para la base. sin acento: todos base
   nMin: 3,             // minimo valor para n, como minimo 3 porque k tiene que ser al menos 2 para que haya acento
   nMax: 29,            // maximo valor para n
@@ -488,10 +496,42 @@ function draw() {
 }
 
 // ---------- LEYENDA ----------
-// receta en el panel: E(k,n), y E(a,k) si tiene acento
+// receta en el panel, una vuelta de la secuencia (n hilos):
+// E(k,n) sola, cada k pasa al siguiente color base, con un punto abajo de cada k
+// con acento, E(a,k) abajo: solo los hilos que toma el acento, un punto por cada k y más grande en cada acento
 function actualizarLeyenda() {
-  document.getElementById('receta').textContent =
-    `E(${patron.k},${patron.n})` + (patron.a ? ` E(${patron.a},${patron.k})` : '');
+  const n = patron.n;
+  const separacion = n > 60 ? 0 : n > 30 ? 1 : 2;   // con muchos pasos los hilos se juntan para entrar
+  const tira = celdas => `<div class="tira" style="grid-template-columns: repeat(${n}, minmax(0, 1fr)); column-gap: ${separacion}px">${celdas}</div>`;
+  const hilo = color => `<span class="hilo" style="background:${color}"></span>`;
+  const punto = hay => hay ? '<span class="punto"></span>' : '<span></span>';
+
+  // E(k,n) sin acento: todos los unos (1 y 2) avanzan el color base
+  let indiceColorBase = 0;
+  let colorActual;
+  const hilosK = patron.secuencia.map(paso => {
+    if (paso > 0) {
+      indiceColorBase = (indiceColorBase + 1) % coloresBase.length;
+      colorActual = coloresBase[indiceColorBase];
+    }
+    return hilo(colorActual);
+  }).join('');
+  const puntosK = patron.secuencia.map(paso => punto(paso > 0)).join('');
+  let html = `<p>E(${patron.k},${n})</p>` + tira(hilosK + puntosK);
+
+  if (patron.a) {
+    // el acento dura desde su 2 hasta el próximo 1
+    let enAcento = false;
+    const hilosA = patron.secuencia.map(paso => {
+      if (paso === 1) enAcento = false;
+      if (paso === 2) enAcento = true;
+      return hilo(enAcento ? colorAcento : 'transparent');
+    }).join('');
+    // un punto por cada k, más grande en los que llevan acento
+    const puntosA = patron.secuencia.map(paso => paso === 2 ? '<span class="punto acento"></span>' : punto(paso === 1)).join('');
+    html += `<p>E(${patron.a},${patron.k})</p>` + tira(hilosA + puntosA);
+  }
+  document.getElementById('receta').innerHTML = html;
 }
 
 // ---------- GUARDAR ----------
