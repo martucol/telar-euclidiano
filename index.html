@@ -130,6 +130,60 @@
       border-color: var(--foreground);
     }
     summary { cursor: pointer; margin-bottom: 8px; }
+    [hidden] { display: none; }
+    /* número con botones − y +, sin las flechitas del navegador */
+    .numero { display: flex; align-items: center; }
+    .numero input { width: 32px; text-align: center; }
+    .numero button {
+      width: 24px;
+      margin: 0;
+      padding: 2px 0 4px;
+      font-size: 18px;
+      line-height: 1;
+      color: inherit;
+      background: transparent;
+      border: none;
+    }
+    input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+    input::-webkit-inner-spin-button,
+    input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    /* cuadradito al lado de cada hex: abre el selector de color */
+    label .muestra { width: 16px; height: 16px; cursor: pointer; }
+    input:disabled, input:disabled + .muestra { opacity: 0.4; cursor: default; }
+    #bloqueAcento label > span { display: flex; align-items: center; gap: 8px; }
+    /* selector de color propio: cuadro saturación/brillo, barra de tono y gotero */
+    #selector {
+      position: absolute;
+      z-index: 1;
+      width: 160px;
+      padding: 8px;
+      background: var(--background);
+      border: 1px solid var(--foreground);
+    }
+    #sv {
+      position: relative;
+      height: 100px;
+      cursor: crosshair;
+      touch-action: none;
+      background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+    }
+    #tono {
+      position: relative;
+      height: 14px;
+      margin-top: 8px;
+      cursor: pointer;
+      touch-action: none;
+      background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    }
+    #svMarca, #tonoMarca {
+      position: absolute;
+      pointer-events: none;
+      border: 1px solid #fff;
+      box-shadow: 0 0 0 1px #000;
+    }
+    #svMarca { width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); }
+    #tonoMarca { top: -2px; bottom: -2px; width: 4px; transform: translateX(-50%); }
+    #bGotero { margin-top: 8px; padding: 4px 0; }
     #muestras { float: right; }
     .muestra {
       display: inline-block;
@@ -160,9 +214,11 @@
 
   <div id="controles">
   <section>
-    <!-- paleta: cerrada muestra los cuadraditos, abierta la lista de hex (máximo 6, vacío = no se usa) -->
+    <!-- paleta: cerrada muestra los cuadraditos, abierta la lista de hex (máximo 8, vacío = no se usa) -->
     <details id="paleta">
       <summary>paleta <span id="muestras"></span></summary>
+      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
+      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
       <label><input placeholder="#ffffff"><span class="muestra"></span></label>
       <label><input placeholder="#ffffff"><span class="muestra"></span></label>
       <label><input placeholder="#ffffff"><span class="muestra"></span></label>
@@ -178,20 +234,23 @@
       <button data-modo="custom">Custom</button>
     </div>
   <section id="sAleatorio">
-    <h2>Aleatorio</h2>
-    <label>cant. colores <input id="aColores" type="number" min="2" max="6" value="3"></label>
+    <label>cant. colores <input id="aColores" type="number" min="2" max="8" value="3"></label>
     <label>n mín <input id="aMin" type="number" min="3" value="3"></label>
     <label>n máx <input id="aMax" type="number" min="2" value="29"></label>
     <label>acento <input id="aAcento" type="checkbox"></label>
+    <!-- solo visible con acento. se mueve abajo de "acento" (aleatorio) o de "a" (custom) -->
+    <div id="bloqueAcento" hidden>
+      <label>⌙ color <span><input id="hexAcento" placeholder="#ffffff"><span class="muestra"></span></span></label>
+      <label>⌙ aleatorio <input id="acentoAzar" type="checkbox" checked></label>
+    </div>
     <button id="bAleatorio">Generar (r)</button>
   </section>
 
   <section id="sCustom" hidden>
-    <h2>Custom</h2>
     <label>n (total pasos) <input id="eN" type="number" min="2" value="31"></label>
     <label>k (cambios de color)<input id="eK" type="number" min="1" value="9"></label>
     <label>a (acento) <input id="eA" type="number" min="0" value="7"></label>
-    <label>cant. colores <input id="eColores" type="number" min="2" max="6" value="4"></label>
+    <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
     <button id="bExacto">Generar (r)</button>
   </section>
 
@@ -204,6 +263,12 @@
 </aside>
 
 <main id="lienzo"></main>
+
+<div id="selector" hidden>
+  <div id="sv"><span id="svMarca"></span></div>
+  <div id="tono"><span id="tonoMarca"></span></div>
+  <button id="bGotero" type="button">gotero</button>
+</div>
 
 <script>
 // =====================================================
@@ -223,6 +288,8 @@ const CONFIG = {
   acento: false,       // con acento: a entre 1 y k - 1 · sin acento: a = 0
   tiempoHilo: 10,      // ms que tarda cada hilo en dibujarse
   paletaColores: ['#b1d1f5', '#efa5e4', '#d8f707', '#8a5a2b'],
+  colorAcento: '#d8f707', // lo elige el usuario, solo se usa con acento y sin acentoAlAzar
+  acentoAlAzar: true,     // true: el acento sale de la paleta al azar, como la base
   colorFondo: '#efe6d2',
 };
 
@@ -257,6 +324,12 @@ function elegirColores() {
   const colores = shuffle(CONFIG.paletaColores).slice(0, CONFIG.nColores);
   colorAcento = colores[0];
   coloresBase = CONFIG.acento ? colores.slice(1) : colores;   // sin acento todos los colores son base
+  // acento elegido por el usuario: la base sale de la paleta sin ese color
+  if (CONFIG.acento && !CONFIG.acentoAlAzar) {
+    const sinAcento = CONFIG.paletaColores.filter(c => hexLargo(c).toLowerCase() !== hexLargo(CONFIG.colorAcento).toLowerCase());
+    colorAcento = CONFIG.colorAcento;
+    coloresBase = shuffle(sinAcento.length ? sinAcento : CONFIG.paletaColores).slice(0, CONFIG.nColores - 1);
+  }
 }
 
 function generarPatron() {
@@ -468,19 +541,146 @@ function guardarCompleto() {
 }
 
 // ---------- PANEL ----------
+function esHex(hex) {
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex);
+}
+
+// #abc → #aabbcc, el selector de color solo acepta 6 cifras
+function hexLargo(hex) {
+  return hex.length === 4 ? '#' + [...hex.slice(1)].map(c => c + c).join('') : hex;
+}
+
+// une un campo hex con su cuadradito: el hex pinta el cuadradito, el cuadradito abre el selector
+// si se pega un hex sin #, se lo agrega
+function conectarColor(campoHex, muestra, alCambiar) {
+  campoHex.oninput = () => {
+    if (/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(campoHex.value.trim())) campoHex.value = '#' + campoHex.value.trim();
+    const hex = campoHex.value.trim();
+    muestra.style.background = esHex(hex) ? hex : 'transparent';
+    alCambiar();
+  };
+  muestra.onclick = e => {
+    e.preventDefault();   // que el label no le pase el click al hex
+    if (!campoHex.disabled) abrirSelector(campoHex, muestra);
+  };
+}
+
+// ---------- SELECTOR DE COLOR ----------
+// propio, sin rgb / hsl: el valor se escribe en el hex de al lado
+const selector = { campoHex: null, h: 0, s: 0, v: 0 };
+
+function hsvAHex(h, s, v) {
+  const f = n => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+
+function hexAHsv(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hexLargo(hex).slice(i, i + 2), 16) / 255);
+  const v = Math.max(r, g, b);
+  const d = v - Math.min(r, g, b);
+  let h = 0;
+  if (d) h = v === r ? ((g - b) / d) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, v ? d / v : 0, v];
+}
+
+// abre el selector abajo del cuadradito, arrancando en el color del hex
+function abrirSelector(campoHex, muestra) {
+  const caja = document.getElementById('selector');
+  const hex = campoHex.value.trim();
+  selector.campoHex = campoHex;
+  [selector.h, selector.s, selector.v] = esHex(hex) ? hexAHsv(hex) : [0, 0, 1];
+  pintarSelector();
+  caja.hidden = false;
+  const r = muestra.getBoundingClientRect();
+  caja.style.left = (r.right - caja.offsetWidth + scrollX) + 'px';
+  caja.style.top = (Math.min(r.bottom + 4, innerHeight - caja.offsetHeight - 4) + scrollY) + 'px';
+}
+
+function cerrarSelector() {
+  document.getElementById('selector').hidden = true;
+}
+
+function pintarSelector() {
+  document.getElementById('sv').style.backgroundColor = `hsl(${selector.h}, 100%, 50%)`;
+  document.getElementById('svMarca').style.left = selector.s * 100 + '%';
+  document.getElementById('svMarca').style.top = (1 - selector.v) * 100 + '%';
+  document.getElementById('tonoMarca').style.left = selector.h / 360 * 100 + '%';
+}
+
+// escribe el color en el hex, que actualiza el cuadradito y la paleta
+function aplicarSelector() {
+  pintarSelector();
+  selector.campoHex.value = hsvAHex(selector.h, selector.s, selector.v);
+  selector.campoHex.oninput();
+}
+
+// arrastrar sobre un elemento: alMover recibe x e y de 0 a 1
+function arrastrar(elemento, alMover) {
+  const mover = e => {
+    const r = elemento.getBoundingClientRect();
+    alMover(Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1),
+            Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1));
+  };
+  elemento.onpointerdown = e => {
+    elemento.setPointerCapture(e.pointerId);
+    mover(e);
+    elemento.onpointermove = mover;
+  };
+  elemento.onpointerup = () => elemento.onpointermove = null;
+}
+
+arrastrar(document.getElementById('sv'), (x, y) => { selector.s = x; selector.v = 1 - y; aplicarSelector(); });
+arrastrar(document.getElementById('tono'), x => { selector.h = x * 359.9; aplicarSelector(); });
+
+// gotero: solo en navegadores que lo soportan (chrome, edge)
+const bGotero = document.getElementById('bGotero');
+bGotero.hidden = !window.EyeDropper;
+bGotero.onclick = () => {
+  new EyeDropper().open().then(r => {
+    [selector.h, selector.s, selector.v] = hexAHsv(r.sRGBHex);
+    aplicarSelector();
+  }).catch(() => {});   // cancelado con esc
+};
+
+// se cierra al tocar afuera o con esc
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#selector, .muestra')) cerrarSelector();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarSelector(); });
+
 // lee los hex válidos de la paleta y pinta los cuadraditos
 // con menos de 2 colores válidos se mantiene la paleta anterior
 function leerPaleta() {
   const colores = [];
-  document.querySelectorAll('#paleta input').forEach(input => {
+  document.querySelectorAll('#paleta input:not([type=color])').forEach(input => {
     const hex = input.value.trim();
-    const valido = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex);
-    input.nextElementSibling.style.background = valido ? hex : 'transparent';
-    if (valido) colores.push(hex);
+    if (esHex(hex)) colores.push(hex);
   });
   document.getElementById('muestras').innerHTML =
     colores.map(c => `<span class="muestra" style="background:${c}"></span>`).join('');
   if (colores.length >= 2) CONFIG.paletaColores = colores;
+}
+
+// al azar: el hex queda deshabilitado · con hex inválido se mantiene el acento anterior
+function leerAcento() {
+  const campoHex = document.getElementById('hexAcento');
+  CONFIG.acentoAlAzar = document.getElementById('acentoAzar').checked;
+  campoHex.disabled = CONFIG.acentoAlAzar;
+  const hex = campoHex.value.trim();
+  if (esHex(hex)) CONFIG.colorAcento = hex;
+}
+
+// el color de acento aparece solo si el modo activo tiene acento,
+// abajo de "acento" en aleatorio y abajo de "a" en custom
+function mostrarAcento() {
+  const custom = !document.getElementById('sCustom').hidden;
+  const conAcento = custom ? valor('eA') > 0 : document.getElementById('aAcento').checked;
+  const bloque = document.getElementById('bloqueAcento');
+  document.getElementById(custom ? 'eA' : 'aAcento').closest('label').after(bloque);
+  bloque.hidden = !conAcento;
 }
 
 function valor(id) {
@@ -527,14 +727,48 @@ function mostrarSeccion(m) {
   document.querySelectorAll('#modo button').forEach(b => b.classList.toggle('activo', b.dataset.modo === m));
   document.getElementById('sAleatorio').hidden = m !== 'aleatorio';
   document.getElementById('sCustom').hidden = m !== 'custom';
+  mostrarAcento();
 }
 
 // la paleta inicial sale de CONFIG, los cambios se aplican al generar
-document.querySelectorAll('#paleta input').forEach((input, i) => {
-  input.value = CONFIG.paletaColores[i] || '';
-  input.oninput = leerPaleta;
+// primero todos los valores, después pintar (cada oninput relee la paleta entera)
+const etiquetasPaleta = document.querySelectorAll('#paleta label');
+etiquetasPaleta.forEach((label, i) => label.querySelector('input').value = CONFIG.paletaColores[i] || '');
+etiquetasPaleta.forEach(label => {
+  const campoHex = label.querySelector('input');
+  conectarColor(campoHex, label.querySelector('.muestra'), leerPaleta);
+  campoHex.oninput();
 });
-leerPaleta();
+
+// acento: mismo par hex + cuadradito, más al azar
+const campoAcento = document.getElementById('hexAcento');
+campoAcento.value = CONFIG.colorAcento;
+conectarColor(campoAcento, campoAcento.nextElementSibling, leerAcento);
+campoAcento.oninput();
+document.getElementById('acentoAzar').onchange = leerAcento;
+document.getElementById('aAcento').onchange = mostrarAcento;
+document.getElementById('eA').oninput = mostrarAcento;
+ 
+// botones − y + al lado de cada número, avisan el cambio igual que si se escribiera
+document.querySelectorAll('input[type=number]').forEach(input => {
+  input.closest('label').htmlFor = input.id;   // el texto del label apunta al número, no al botón −
+  const caja = document.createElement('span');
+  caja.className = 'numero';
+  input.replaceWith(caja);
+  [['−', 'restar', -1], ['+', 'sumar', 1]].forEach(([texto, nombre, paso]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    b.setAttribute('aria-label', nombre);
+    b.onclick = () => {
+      paso < 0 ? input.stepDown() : input.stepUp();
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+    };
+    caja.append(b);
+  });
+  caja.insertBefore(input, caja.lastChild);
+});
 document.querySelectorAll('#modo button').forEach(b => b.onclick = () => mostrarSeccion(b.dataset.modo));
 // botón i: alterna entre los controles y el texto que explica la herramienta
 document.getElementById('bInfo').onclick = () => document.getElementById('panel').classList.toggle('info');
