@@ -306,7 +306,7 @@
     /* ---------- CELULAR ----------
        el panel pasa arriba y se pliega a la barra del título; el canvas ocupa el resto.
        abierto, los controles tapan la parte de arriba del canvas sin cambiarle el tamaño */
-    @media (max-width: 700px) {
+    @media (max-width: 800px) {
       body {
         flex-direction: column;
         height: 100vh;
@@ -588,7 +588,7 @@ function periodo() {
 
 // ---------- INICIO ----------
 // mismo corte que el @media del css: en celular el panel va arriba
-const MOVIL = matchMedia('(max-width: 700px)');
+const MOVIL = matchMedia('(max-width: 800px)');
 
 // todo lo que queda a la derecha del panel · en celular, abajo de la barra del panel
 function tamañoLienzo() {
