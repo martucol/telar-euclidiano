@@ -31,14 +31,18 @@
     }
     canvas { display: block; }
 
-    /* el canvas ocupa todo lo que queda arriba de los controles */
-    #lienzo { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+    /* el canvas fijo atrás, toda la pantalla: el panel va encima,
+       así ocultar o mostrar los controles no cambia el tamaño ni vuelve a tejer */
+    #lienzo { position: fixed; inset: 0; overflow: hidden; }
     #lienzo canvas { position: absolute; top: 0; left: 0; }
 
     /* ---------- PANEL DE ABAJO ----------
        arriba: título y receta · abajo: controles en una fila */
     #panel {
-      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      margin-top: auto;   /* pegado abajo */
+      background: var(--background);
       padding: 16px 28px;
       /* en la pantalla de inicio la barra del home va encima de la página */
       padding-bottom: calc(24px + env(safe-area-inset-bottom));
@@ -69,7 +73,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
-      gap: 20px 40px;
+      gap: 20px 32px;
       padding-top: 16px;
     }
     /* los rótulos (paleta, pasos, zoom) arriba, alineados; los botones abajo */
@@ -127,22 +131,31 @@
     /* apagado: atenuado y tachado · prendido: relleno */
     /* del tamaño de los otros, con un segundo borde unos px afuera
        apagado: atenuado y tachado · prendido: relleno */
+    /* el segundo borde con box-shadow: en Safari del iPad el outline no sigue el border-radius y queda cuadrado */
     #bAcento {
       font-size: 10px;
-      outline: 1px solid var(--foreground);
-      outline-offset: 3px;
+      box-shadow: 0 0 0 3px var(--background), 0 0 0 4px var(--foreground);
       opacity: 0.5;
       text-decoration: line-through;
     }
     #bAcento.lleno { opacity: 1; text-decoration: none; }
     .fila #bAcento { margin-right: 6px; }
-    /* centrado con las filas de 64px: baja la mitad de lo que se pasa */
-    #bGenerar { align-self: flex-end; width: 72px; height: 72px; margin: 0 0 -4px auto; font-size: 12px; }
+    /* generar y plegar, a la derecha de la receta */
+    #acciones { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    #bGenerar { width: 72px; height: 72px; font-size: 12px; }
+    /* flecha ⌃ en línea, ancha: abierto apunta abajo (ocultar), plegado apunta arriba (mostrar) */
+    /* sin círculo: que no compita con generar; el área para tocar sigue siendo la del botón */
+    #bPlegar { border-color: transparent; }
+    #bPlegar svg { width: 16px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.5; transform: rotate(180deg); }
+    body.plegado #bPlegar svg { transform: none; }
+    /* plegado: sin controles, la flecha da vuelta */
+    body.plegado #controles { display: none; }
+    body.plegado #cabecera { padding-bottom: 0; border-bottom: none; }
 
     /* ---------- RANGO DE PASOS ----------
        un punto por cada cantidad de pasos posible, llenos los que entran en el rango.
        dos círculos para arrastrar: el mínimo y el máximo */
-    #grupoPasos { flex: 1 1 340px; }
+    #grupoPasos { flex: 1 1 260px; }
     #rango { padding: 0 22px; touch-action: none; cursor: pointer; }
     #riel { position: relative; height: 64px; }
     #riel .punto, #tramo, .tirador {
@@ -263,6 +276,7 @@
       position: absolute;
       z-index: 1;
       inset: 0;
+      bottom: var(--altoPanel, 0);   /* termina donde empieza el panel */
       overflow: auto;
       padding: 30px 40px;
       /* en la pantalla de inicio la barra de estado va encima de la página */
@@ -308,18 +322,33 @@
     #info .paleta .rotulo { margin: 0 8px 0 0; }
     #info .paleta i { width: 20px; height: 20px; border: 1px solid var(--foreground); }
 
+    /* ---------- IPAD VERTICAL ----------
+       con generar al lado no entra la receta: título y botones en una línea, la receta abajo a todo el ancho */
+    @media (max-width: 1000px) {
+      #cabecera {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "titulo acciones" "receta receta";
+        gap: 12px;
+      }
+      h1 { grid-area: titulo; }
+      #acciones { grid-area: acciones; }
+      #receta { grid-area: receta; }
+    }
+
     /* ---------- CELULAR ----------
        los controles bajan en varias filas, la receta pasa abajo del título */
     @media (max-width: 800px) {
       #panel { padding: 12px 16px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-      #cabecera { flex-direction: column; align-items: stretch; gap: 12px; padding-bottom: 12px; }
-      h1 { justify-content: space-between; font-size: 18px; }
+      #cabecera { padding-bottom: 12px; }
+      h1 { font-size: 18px; }
+      #acciones { gap: 8px; }
       #receta { gap: 8px 12px; }
       #receta .rotuloReceta .nota { display: none; }
       #controles { gap: 14px 20px; padding-top: 12px; }
       #grupoPasos { order: -1; flex-basis: 100%; }
       .redondo { width: 44px; height: 44px; }
-      #bGenerar { width: 64px; height: 64px; margin-bottom: 0; }
+      #bGenerar { width: 60px; height: 60px; }
 
       #info { padding: 20px 16px; padding-top: calc(20px + env(safe-area-inset-top)); }
       #info .paso { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -360,6 +389,11 @@
       <button id="bInfo" class="redondo" aria-label="qué es esto">i</button>
     </h1>
     <div id="receta"></div>
+    <!-- generar arriba, a mano; al lado plegar oculta los controles para que se vea más patrón -->
+    <div id="acciones">
+      <button id="bGenerar" class="redondo lleno">generar</button>
+      <button id="bPlegar" class="redondo" aria-expanded="true" aria-label="ocultar controles"><svg viewBox="0 0 24 12"><polyline points="2,11 12,2 22,11"/></svg></button>
+    </div>
   </div>
 
   <div id="controles">
@@ -397,8 +431,6 @@
         <button id="bMasZoom" class="redondo" aria-label="acercar">+</button>
       </div>
     </div>
-
-    <button id="bGenerar" class="redondo lleno">generar</button>
   </div>
 </footer>
 
@@ -559,7 +591,7 @@ function periodo() {
 // mismo corte que el @media del css
 const MOVIL = matchMedia('(max-width: 800px)');
 
-// todo lo que queda arriba del panel
+// toda la pantalla, el panel va encima
 function tamañoLienzo() {
   const lienzo = document.getElementById('lienzo');
   return [lienzo.clientWidth, lienzo.clientHeight];
@@ -571,8 +603,11 @@ function setup() {
   background(CONFIG.colorFondo);
   calcularCantHilos();
   generar();
-  // el panel puede cambiar de alto (la receta, los controles que bajan de fila): el canvas lo sigue
+  // el canvas solo cambia con la ventana (girar el iPad); el panel va encima y no lo achica
   new ResizeObserver(windowResized).observe(document.getElementById('lienzo'));
+  // la info tapa solo lo que queda arriba del panel: sigue su alto
+  const panel = document.getElementById('panel');
+  new ResizeObserver(() => document.body.style.setProperty('--altoPanel', panel.offsetHeight + 'px')).observe(panel);
 }
 
 // mismo patrón, recalcula cuántos hilos entran y vuelve a tejer
@@ -1135,6 +1170,15 @@ function generar() {
 }
 
 document.getElementById('bGenerar').onclick = generar;
+
+// botón plegar: oculta / muestra los controles; el canvas queda igual atrás, no se vuelve a tejer
+document.getElementById('bPlegar').onclick = () => {
+  const plegado = document.body.classList.toggle('plegado');
+  const bPlegar = document.getElementById('bPlegar');
+  bPlegar.setAttribute('aria-expanded', !plegado);
+  bPlegar.setAttribute('aria-label', plegado ? 'mostrar controles' : 'ocultar controles');
+  cerrarSelector();
+};
 
 // botón i: abre / cierra la info sobre el canvas, dibujada con el patrón actual
 document.getElementById('bInfo').onclick = () => {
