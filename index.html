@@ -68,8 +68,9 @@
       margin: 0 0 30px;
       text-transform: uppercase;
     }
-    /* botón i: círculo con outline, relleno cuando la info está abierta */
-    #bInfo {
+    /* botón i: círculo con outline, relleno cuando la info está abierta
+       botón ajustes (solo celular): igual pero alargado, relleno con el panel abierto */
+    #bInfo, #bPanel {
       display: flex;
       justify-content: center;
       align-items: center;
@@ -82,7 +83,8 @@
       background: transparent;
       text-transform: none;
     }
-    body.info #bInfo {
+    #bPanel { display: none; width: auto; padding: 0 10px; border-radius: 10px; font-size: 11px; }
+    body.info #bInfo, body.ajustes #bPanel {
       color: var(--background);
       background: var(--foreground);
     }
@@ -162,8 +164,12 @@
       border: 1px solid var(--foreground);
       text-transform: uppercase;
       cursor: pointer;
+      touch-action: manipulation;   /* sin zoom por doble toque en celular */
     }
-    button:hover { opacity: 0.6; }
+    /* solo con mouse: en pantallas táctiles el hover queda pegado después del toque */
+    @media (hover: hover) {
+      button:hover { opacity: 0.6; }
+    }
     /* tabs aleatorio / custom: línea abajo, la activa se abre como solapa */
     #modo { 
       display: flex; 
@@ -282,13 +288,66 @@
       margin-left: 2px;
       border: 1px solid var(--foreground);
     }
+
+    /* ---------- CELULAR ----------
+       el panel pasa arriba y se pliega a la barra del título; el canvas ocupa el resto.
+       abierto, los controles tapan la parte de arriba del canvas sin cambiarle el tamaño */
+    @media (max-width: 700px) {
+      body {
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        font-size: 14px;
+      }
+      #panel {
+        position: relative;
+        z-index: 1;
+        width: auto;
+        padding: 12px 16px;
+        border-right: none;
+        border-bottom: 1px solid var(--foreground);
+      }
+      h1 { gap: 10px; margin: 0; }
+      #bPanel { display: flex; margin-left: auto; }
+      #controles {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        max-height: 80dvh;
+        overflow-y: auto;
+        padding: 20px 16px;
+        background: var(--background);
+        border-bottom: 1px solid var(--foreground);
+      }
+      body.ajustes #controles { display: flex; }
+      section { margin-bottom: 24px; }
+      label { margin-bottom: 12px; }
+      /* 16px: con menos, iOS hace zoom al tocar el campo */
+      input { font-size: 16px; }
+      .numero button { width: 36px; padding: 4px 0 6px; font-size: 22px; }
+      label .muestra { width: 22px; height: 22px; }
+      button { padding: 10px 0; }
+
+      #info { padding: 20px 16px; }
+      #info .paso { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      #info .dibujo { gap: 12px; }
+      /* las tiras más largas que la pantalla se deslizan de costado */
+      #info .tira { flex-basis: 100%; min-width: 0; overflow-x: auto; }
+    }
   </style>
   <script src="p5.min.js"></script>
 </head>
 <body>
 
 <aside id="panel">
-  <h1>Telar euclidiano <button id="bInfo" aria-label="qué es esto">i</button></h1>
+  <h1>Telar euclidiano
+    <button id="bPanel" aria-expanded="false" aria-controls="controles">ajustes</button>
+    <button id="bInfo" aria-label="qué es esto">i</button>
+  </h1>
 
   <div id="controles">
   <section>
@@ -377,6 +436,7 @@
 // ---------- PARÁMETROS INICIALES ----------
 const CONFIG = {
   grosorHilo: 10,      // px por "hilo". la cantidad de "hilos" horizontales y verticales se calcula a partir del ancho / alto del lienzo
+  grosorHiloMovil: 6,  // grosorHilo inicial en celular: más finito para que entren más hilos en la pantalla chica
   nColores: 3,         // se eligen aleatoriamente de la paleta. con acento: 1 para el acento, el resto para la base. sin acento: todos base
   nMin: 3,             // minimo valor para n, como minimo 3 porque k tiene que ser al menos 2 para que haya acento
   nMax: 29,            // maximo valor para n
@@ -512,9 +572,14 @@ function periodo() {
 }
 
 // ---------- INICIO ----------
-// todo lo que queda a la derecha del panel
+// mismo corte que el @media del css: en celular el panel va arriba
+const MOVIL = matchMedia('(max-width: 700px)');
+
+// todo lo que queda a la derecha del panel · en celular, abajo de la barra del panel
 function tamañoLienzo() {
-  return [windowWidth - document.getElementById('panel').offsetWidth, windowHeight];
+  const panel = document.getElementById('panel');
+  if (MOVIL.matches) return [windowWidth, windowHeight - panel.offsetHeight];
+  return [windowWidth - panel.offsetWidth, windowHeight];
 }
 
 function setup() {
@@ -527,7 +592,9 @@ function setup() {
 
 // mismo patrón, recalcula cuántos hilos entran y vuelve a tejer
 function windowResized() {
-  resizeCanvas(...tamañoLienzo());
+  const [ancho, alto] = tamañoLienzo();
+  if (ancho === width && alto === height) return;   // nada cambió, que no vuelva a tejer
+  resizeCanvas(ancho, alto);
   background(CONFIG.colorFondo);
   calcularCantHilos();
   tejer();
@@ -660,8 +727,8 @@ function actualizarInfo() {
     }
     return `<div class="tira" style="grid-template-columns: ${plantilla}; column-gap: ${separacion}px">${celdas}</div>`;
   };
-  // hilos para llenar el ancho: después de la primera vuelta (i >= n) van atenuados y se cortan en el borde
-  const cantHilos = max(n, ceil(1100 / (anchoColumna + separacion)));
+  // hilos para llenar el ancho (hasta 1100px, menos en pantallas chicas): después de la primera vuelta (i >= n) van atenuados y se cortan en el borde
+  const cantHilos = max(n, ceil(min(1100, width) / (anchoColumna + separacion)));
   const eco = (html, i) => i >= n ? html.replace('class="', 'class="eco ') : html;
   const repetida = celdaDe => [...Array(cantHilos).keys()].map(i => eco(celdaDe(secuencia[i % n]), i));
   const hilosEco = colores => colores.map((c, i) => eco(hiloHTML(c), i));
@@ -708,14 +775,15 @@ function actualizarInfo() {
   }
 
   const hilos = calcularSecuenciaColores(18);
-  const lado = 'width: 160px; height: 160px';
+  const ladoPx = MOVIL.matches ? 80 : 160;   // en celular más chicos, para que urdimbre + trama = cruces entren en una fila
+  const lado = `width: ${ladoPx}px; height: ${ladoPx}px`;
   html += paso('04', 'Tafetán',
     `<p>La misma secuencia va en la <b>urdimbre</b> (hilos verticales) y en la <b>trama</b> (horizontales).</p>
      <p>En cada cruce se alterna qué hilo queda adelante.</p>
      <p class="nota">se tejen como en un telar: primero las urdimbres, de arriba hacia abajo, después las tramas, de izquierda a derecha.</p>`,
     conRotulo('urdimbre', franjas(hilos, '', lado)) + '<span>+</span>' +
     conRotulo('trama', franjas(hilos, 'trama', lado)) + '<span>=</span>' +
-    conRotulo('cruces', crucesSVG(8, 8, 160, 160)) +
+    conRotulo('cruces', crucesSVG(8, 8, ladoPx, ladoPx)) +
     conRotulo('tejido', crucesSVG(48, 12, '100%'), 'flex-basis: 100%'));   // todo el ancho: 48 hilos × 12
 
   document.getElementById('infoPasos').innerHTML = html;
@@ -912,14 +980,24 @@ bGotero.onclick = () => {
 };
 
 // se cierra al tocar afuera o con esc
+// en celular, tocar el canvas también pliega el panel
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#selector, .muestra')) cerrarSelector();
+  if (e.target.closest('#lienzo')) abrirPanel(false);
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   cerrarSelector();
+  abrirPanel(false);
   document.body.classList.remove('info');
 });
+
+// celular: el panel se pliega a la barra del título (en compu siempre está abierto)
+function abrirPanel(abierto) {
+  document.body.classList.toggle('ajustes', abierto);
+  document.getElementById('bPanel').setAttribute('aria-expanded', abierto);
+  if (!abierto) cerrarSelector();
+}
 
 // lee los hex válidos de la paleta y pinta los cuadraditos
 // con menos de 2 colores válidos se mantiene la paleta anterior
@@ -1047,12 +1125,18 @@ document.querySelectorAll('#modo button').forEach(b => b.onclick = () => mostrar
 // botón i: abre / cierra la info sobre el canvas, dibujada con el patrón actual
 document.getElementById('bInfo').onclick = () => {
   document.body.classList.toggle('info');
+  abrirPanel(false);
   actualizarInfo();
 };
+document.getElementById('bPanel').onclick = () => abrirPanel(!document.body.classList.contains('ajustes'));
+// en celular arranca con hilos más finos
+if (MOVIL.matches) CONFIG.grosorHilo = CONFIG.grosorHiloMovil;
+document.getElementById('grosor').value = CONFIG.grosorHilo;
 // cambiar el grosor vuelve a tejer el mismo patrón
 document.getElementById('grosor').onchange = () => { leerGrosor(); background(CONFIG.colorFondo); tejer(); };
-document.getElementById('bAleatorio').onclick = generarAleatorio;
-document.getElementById('bExacto').onclick = generarExacto;
+// generar pliega el panel en celular, para ver el tejido
+document.getElementById('bAleatorio').onclick = () => { generarAleatorio(); abrirPanel(false); };
+document.getElementById('bExacto').onclick = () => { generarExacto(); abrirPanel(false); };
 document.getElementById('bTile').onclick = guardarTile;
 document.getElementById('bCompleto').onclick = guardarCompleto;
 
