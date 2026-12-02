@@ -41,11 +41,23 @@
     /* una vuelta de la secuencia, como unidimensional.html: un hilo por paso,
        abajo un punto por cada k y, con acento, un punto por cada a */
     .tira { display: grid; margin-bottom: 14px; }
-    .tira span { height: 4px; }
     .tira .hilo { height: 36px; margin-bottom: 6px; }
-    .tira .punto { width: 4px; border-radius: 50%; place-self: center; background: var(--foreground); }
-    .tira .acento { width: 8px; height: 8px; }
-    #lienzo { flex: 1; overflow: hidden; }
+    /* ● pulso · ○ paso vacío · ● grande acento, como banner.html */
+    .circ {
+      display: inline-block;
+      box-sizing: border-box;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid var(--foreground);
+      vertical-align: -1px;
+    }
+    .circ.lleno { background: var(--foreground); }
+    .circ.grande { width: 16px; height: 16px; vertical-align: -3px; }
+    /* en las tiras los normales van a 60% de la columna, así el grande se distingue aunque sean angostas */
+    .tira .circ { width: min(60%, 8px); height: auto; aspect-ratio: 1; place-self: center; }
+    .tira .circ.grande { width: min(100%, 12px); }
+    #lienzo { flex: 1; overflow: hidden; position: relative; }
 
     h1 {
       display: flex;
@@ -70,21 +82,51 @@
       background: transparent;
       text-transform: none;
     }
-    #panel.info #bInfo {
+    body.info #bInfo {
       color: var(--background);
       background: var(--foreground);
     }
-    /* el panel muestra los controles o la info, nunca los dos */
     #controles {
       flex: 1;
       display: flex;
       flex-direction: column;
     }
-    #info { display: none; line-height: 1.5; }
-    #info p { margin: 0 0 14px; }
+    /* info: tapa el canvas y explica el patrón actual paso a paso, como banner.html */
+    #info {
+      display: none;
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      padding: 30px 40px;
+      background: var(--background);
+      line-height: 1.5;
+    }
+    body.info #info { display: block; }
+    #info > * { max-width: 1100px; }
+    #info p { margin: 0 0 10px; }
     #info a { color: inherit; }
-    #panel.info #controles { display: none; }
-    #panel.info #info { display: block; }
+    #info h2 { font-size: 12px; margin-bottom: 14px; }
+    #info h2 b { font-size: 18px; font-weight: normal; margin-right: 8px; }
+    #info .paso {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 40px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--foreground);
+    }
+    #infoUso { max-width: 560px; padding-top: 24px; }
+    #info footer { margin-top: 40px; opacity: 0.6; }
+    #info .nota, #info .rotulo { opacity: 0.6; }
+    #info .rotulo { font-size: 10px; text-transform: uppercase; margin-bottom: 6px; }
+    #info .dibujo { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+    #info .tira { flex: 1; min-width: 300px; row-gap: 8px; align-items: center; justify-items: center; margin: 0; }
+    #info .tira .rotulo { justify-self: end; margin: 0; padding-right: 10px; white-space: nowrap; }
+    #info .tira .hilo { width: 100%; height: 80px; margin: 0; }
+    #info .tira .circ { width: min(60%, 12px); }
+    #info .tira .circ.grande { width: min(100%, 20px); }
+    #info .franjas { display: flex; gap: 1px; height: 80px; }
+    #info .franjas span { flex: 1; }
+    #info .franjas.trama { flex-direction: column; }
     h2 { font-size: 11px; font-weight: normal; margin: 0 0 12px; text-transform: uppercase; }
     section { margin-bottom: 34px; }
 
@@ -208,18 +250,6 @@
 <aside id="panel">
   <h1>Telar euclidiano <button id="bInfo" aria-label="qué es esto">i</button></h1>
 
-  <div id="info">
-    <p>Telar euclidiano es un instrumento digital que convierte ritmos en tejidos de píxeles.</p>
-    <p>Trabaja con dos ideas. Las secuencias euclidianas, que reparten <strong>k</strong> pulsos en <strong>n</strong> pasos de la forma más pareja posible. Y el tafetán, tejido donde cada hilo pasa una vez por arriba y una vez por abajo de los hilos que cruza.</p>
-    <p>Cada <strong>k</strong> de la secuencia le da un color nuevo al hilo, y los hilos que vienen después mantienen ese color. Con acento, una segunda secuencia <strong>E(a,k)</strong> marca algunos de esos k con un color propio.</p>
-    <p>Los hilos se tejen como en un telar: primero las urdimbres, de arriba hacia abajo, y después las tramas, de izquierda a derecha.</p>
-    <p>En aleatorio se eligen los rangos y el sistema sortea el resto. En custom se define <strong>k</strong>, <strong>n</strong> y <strong>a</strong>.</p>
-    <p>La secuencia final queda escrita abajo, y cada patrón se puede guardar como imagen o como mosaico.</p>
-    <p>hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a><br/>Laboratorio de Creación Algoritmica 2026 · UNTREF<br/><br/>
-      <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a> ·
-      <a href="https://github.com/martucol/telar-euclidiano">código</a></p>
-  </div>
-
   <div id="controles">
   <section>
     <!-- paleta: cerrada muestra los cuadraditos, abierta la lista de hex (máximo 8, vacío = no se usa) -->
@@ -243,8 +273,8 @@
     </div>
   <section id="sAleatorio">
     <label>cant. colores <input id="aColores" type="number" min="2" max="8" value="3"></label>
-    <label>n (total pasos) mín <input id="aMin" type="number" min="3" value="3"></label>
-    <label>n (total pasos) máx <input id="aMax" type="number" min="2" value="29"></label>
+    <label>pasos mín <input id="aMin" type="number" min="3" value="3"></label>
+    <label>pasos máx <input id="aMax" type="number" min="2" value="29"></label>
     <label>usar acento <input id="aAcento" type="checkbox"></label>
     <!-- solo visible con acento. se mueve abajo de "acento" (aleatorio) o de "a" (custom) -->
     <div id="bloqueAcento" hidden>
@@ -256,9 +286,9 @@
 
   <section id="sCustom" hidden>
     <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
-    <label>n (total pasos) <input id="eN" type="number" min="2" value="31"></label>
-    <label>k (cambios de color)<input id="eK" type="number" min="1" value="9"></label>
-    <label>a (acento) <input id="eA" type="number" min="0" value="7"></label>
+    <label>pasos <input id="eN" type="number" min="2" value="31"></label>
+    <label>pulsos <input id="eK" type="number" min="1" value="9"></label>
+    <label>acentos <input id="eA" type="number" min="0" value="7"></label>
     <button id="bExacto">Generar (r)</button>
   </section>
 
@@ -270,7 +300,22 @@
   </div>
 </aside>
 
-<main id="lienzo"></main>
+<main id="lienzo">
+  <!-- info: se abre con la i, tapa el canvas. los pasos se dibujan con el patrón actual (actualizarInfo) -->
+  <div id="info">
+    <p>Telar euclidiano es un instrumento digital que convierte ritmos en tejidos de píxeles. Así se arma el patrón que está en pantalla:</p>
+    <div id="infoPasos"></div>
+    <div id="infoUso">
+      <p>En aleatorio se eligen los rangos y el sistema sortea el resto. En custom se definen los pasos, los pulsos y los acentos.</p>
+      <p>Abajo en el panel queda la secuencia del patrón, y cada patrón se puede guardar como imagen o como mosaico.</p>
+    </div>
+    <footer>
+      hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF<br/>
+      <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a> ·
+      <a href="https://github.com/martucol/telar-euclidiano">código</a>
+    </footer>
+  </div>
+</main>
 
 <div id="selector" hidden>
   <div id="sv"><span id="svMarca"></span></div>
@@ -401,6 +446,7 @@ function tejer() {
   urdimbre = calcularSecuenciaColores(cantHilosUrdimbre);
   trama = calcularSecuenciaColores(cantHilosTrama);
   actualizarLeyenda();
+  actualizarInfo();
   fase = 'urdimbre';
   hiloActual = 0;
   t0 = millis();
@@ -496,28 +542,36 @@ function draw() {
 }
 
 // ---------- LEYENDA ----------
+const hiloHTML = color => `<span class="hilo" style="background:${color}"></span>`;
+// paso de la secuencia como círculo: 0 vacío · 1 lleno · 2 (acento) lleno y grande
+const circuloHTML = paso => `<span class="circ${paso ? ' lleno' : ''}${paso === 2 ? ' grande' : ''}"></span>`;
+
+// como calcularSecuenciaColores, pero todos los unos (1 y 2) avanzan el color base, como sin acento
+function coloresSinAcento(cantTotalPasos) {
+  const secuenciaColores = [];
+  let indiceColorBase = 0;
+  let colorActual;
+  for (let indice = 0; indice < cantTotalPasos; indice++) {
+    if (patron.secuencia[indice % patron.n] > 0) {
+      indiceColorBase = (indiceColorBase + 1) % coloresBase.length;
+      colorActual = coloresBase[indiceColorBase];
+    }
+    secuenciaColores[indice] = colorActual;
+  }
+  return secuenciaColores;
+}
+
 // receta en el panel, una vuelta de la secuencia (n hilos):
-// E(k,n) sola, cada k pasa al siguiente color base, con un punto abajo de cada k
-// con acento, E(a,k) abajo: solo los hilos que toma el acento, un punto por cada k y más grande en cada acento
+// E(k,n) sola, cada pulso pasa al siguiente color base, abajo ● pulso · ○ paso vacío
+// con acento, E(a,k) abajo: solo los hilos que toma el acento, abajo ● grande en cada acento
 function actualizarLeyenda() {
   const n = patron.n;
   const separacion = n > 60 ? 0 : n > 30 ? 1 : 2;   // con muchos pasos los hilos se juntan para entrar
   const tira = celdas => `<div class="tira" style="grid-template-columns: repeat(${n}, minmax(0, 1fr)); column-gap: ${separacion}px">${celdas}</div>`;
-  const hilo = color => `<span class="hilo" style="background:${color}"></span>`;
-  const punto = hay => hay ? '<span class="punto"></span>' : '<span></span>';
 
-  // E(k,n) sin acento: todos los unos (1 y 2) avanzan el color base
-  let indiceColorBase = 0;
-  let colorActual;
-  const hilosK = patron.secuencia.map(paso => {
-    if (paso > 0) {
-      indiceColorBase = (indiceColorBase + 1) % coloresBase.length;
-      colorActual = coloresBase[indiceColorBase];
-    }
-    return hilo(colorActual);
-  }).join('');
-  const puntosK = patron.secuencia.map(paso => punto(paso > 0)).join('');
-  let html = `<p>E(${patron.k},${n})</p>` + tira(hilosK + puntosK);
+  const hilosK = coloresSinAcento(n).map(hiloHTML).join('');
+  const circulosK = patron.secuencia.map(paso => circuloHTML(paso ? 1 : 0)).join('');
+  let html = `<p>E(${patron.k},${n})</p>` + tira(hilosK + circulosK);
 
   if (patron.a) {
     // el acento dura desde su 2 hasta el próximo 1
@@ -525,13 +579,118 @@ function actualizarLeyenda() {
     const hilosA = patron.secuencia.map(paso => {
       if (paso === 1) enAcento = false;
       if (paso === 2) enAcento = true;
-      return hilo(enAcento ? colorAcento : 'transparent');
+      return hiloHTML(enAcento ? colorAcento : 'transparent');
     }).join('');
-    // un punto por cada k, más grande en los que llevan acento
-    const puntosA = patron.secuencia.map(paso => paso === 2 ? '<span class="punto acento"></span>' : punto(paso === 1)).join('');
-    html += `<p>E(${patron.a},${patron.k})</p>` + tira(hilosA + puntosA);
+    html += `<p>E(${patron.a},${patron.k})</p>` + tira(hilosA + patron.secuencia.map(circuloHTML).join(''));
   }
   document.getElementById('receta').innerHTML = html;
+}
+
+// ---------- INFO ----------
+// los pasos de banner.html con el patrón actual. solo se dibuja con la info abierta
+function actualizarInfo() {
+  if (!document.body.classList.contains('info')) return;
+  const { n, k, a, secuencia } = patron;
+  const pasos = [...Array(n).keys()];
+  const tira = filas => `<div class="tira" style="grid-template-columns: auto repeat(${n}, minmax(0, 1fr)); max-width: ${90 + n * 44}px; column-gap: ${n > 30 ? 1 : 6}px">` +
+    filas.map(([titulo, celdas]) => `<div class="rotulo">${titulo}</div>` + celdas.join('')).join('') + '</div>';
+  const franjas = (colores, clase = '', estilo = '') => `<div class="franjas ${clase}" style="${estilo}">${colores.map(c => `<span style="background:${c}"></span>`).join('')}</div>`;
+  const conRotulo = (rotulo, html, estilo = '') => `<div style="${estilo}"><div class="rotulo">${rotulo}</div>${html}</div>`;
+  const paso = (numero, titulo, texto, dibujo) => `<section class="paso"><div><h2><b>${numero}</b>${titulo}</h2>${texto}</div><div class="dibujo">${dibujo}</div></section>`;
+  // franjas: al menos 3 vueltas de la secuencia, hasta 120 hilos
+  const cantFranjas = per => min(max(per, 3 * n), 120);
+  const lleno = circuloHTML(1), vacio = circuloHTML(0), grande = circuloHTML(2);
+
+  let html = paso('01', 'La secuencia rítmica',
+    `<p><b>E(${k},${n})</b> = <b>${k} pulsos</b> distribuidos en <b>${n} pasos</b>.</p>
+     <p>${lleno} pulso &nbsp; ${vacio} paso vacío</p>
+     <p class="nota">en el círculo, los pulsos (●) quedan repartidos lo más parejo posible.</p>`,
+    circuloSVG() + tira([
+      ...(n <= 20 ? [['paso', pasos.map(i => `<div>${i + 1}</div>`)]] : []),
+      [`E(${k},${n})`, secuencia.map(p => circuloHTML(p ? 1 : 0))],
+    ]));
+
+  const cantBase = cantFranjas(n * coloresBase.length / mcd(k, coloresBase.length));
+  html += paso('02', 'Del ritmo al color',
+    `<p>Cada pulso ${lleno} es un hilo que pasa al color siguiente de la paleta.</p>
+     <p>Cada paso vacío ${vacio} mantiene el color del hilo anterior.</p>
+     <p class="nota">la secuencia se repite a lo largo de los hilos.</p>`,
+    tira([
+      [`E(${k},${n})`, secuencia.map(p => circuloHTML(p ? 1 : 0))],
+      ['hilos', coloresSinAcento(n).map(hiloHTML)],
+    ]) + franjas(coloresSinAcento(cantBase), '', 'flex: 1; min-width: 200px'));
+
+  if (a) {
+    const secuenciaA = secuenciaEuclides(a, k);
+    let indiceK = 0;
+    const filaA = secuencia.map(p => p ? circuloHTML(secuenciaA[indiceK++] ? 2 : 1) : '<div></div>');
+    const cantAcento = cantFranjas(periodo());
+    html += paso('03', 'Acento',
+      `<p><b>E(${a},${k})</b> = <b>${a} acentos</b> distribuidos en los <b>${k} pulsos</b>.</p>
+       <p>Los pulsos con acento ${grande} toman el color de acento; los demás ${lleno} siguen la paleta base.</p>`,
+      tira([
+        [`E(${k},${n})`, secuencia.map(p => circuloHTML(p ? 1 : 0))],
+        [`E(${a},${k})`, filaA],
+        ['secuencia', secuencia.map(circuloHTML)],
+        ['hilos', calcularSecuenciaColores(n).map(hiloHTML)],
+      ]) + franjas(calcularSecuenciaColores(cantAcento), '', 'flex: 1; min-width: 200px'));
+  } else {
+    html += paso('03', 'Acento',
+      `<p class="nota">este patrón no tiene acento.</p>`,
+      `<p>Con acento, una segunda secuencia reparte acentos sobre los pulsos, y esos hilos toman un color propio.</p>`);
+  }
+
+  const hilos = calcularSecuenciaColores(18);
+  const lado = 'width: 160px; height: 160px';
+  html += paso('04', 'Tafetán',
+    `<p>La misma secuencia va en la <b>urdimbre</b> (hilos verticales) y en la <b>trama</b> (horizontales).</p>
+     <p>En cada cruce se alterna qué hilo queda adelante.</p>
+     <p class="nota">se tejen como en un telar: primero las urdimbres, de arriba hacia abajo, después las tramas, de izquierda a derecha.</p>`,
+    conRotulo('urdimbre', franjas(hilos, '', lado)) + '<span>+</span>' +
+    conRotulo('trama', franjas(hilos, 'trama', lado)) + '<span>=</span>' +
+    conRotulo('cruces', crucesSVG(8, 8, 160, 160)) +
+    conRotulo('cruces', crucesSVG(min(periodo(), 48), 12, '100%'), `flex-basis: 100%; max-width: ${min(periodo(), 48) * 22}px`));
+
+  document.getElementById('infoPasos').innerHTML = html;
+}
+
+// 01 · círculo con los n pasos y polígono de los pulsos
+function circuloSVG() {
+  const n = patron.n;
+  const r = 42;
+  const pos = (i, radio) => [radio * Math.cos(-HALF_PI + i * TWO_PI / n), radio * Math.sin(-HALF_PI + i * TWO_PI / n)];
+  const fg = 'var(--foreground)';
+  const pulsos = patron.secuencia.map((p, i) => p ? pos(i, r).join(',') : null).filter(Boolean).join(' ');
+  const radioPunto = min(4.5, 80 / n);   // con muchos pasos, puntos más chicos para que no se pisen
+  let svg = `<circle r="${r}" fill="none" stroke="${fg}" stroke-width="0.5" />`;
+  svg += `<polygon points="${pulsos}" fill="none" stroke="${fg}" stroke-width="0.8" />`;
+  patron.secuencia.forEach((p, i) => {
+    const [x, y] = pos(i, r);
+    svg += `<circle cx="${x}" cy="${y}" r="${radioPunto}" fill="${p ? fg : 'var(--background)'}" stroke="${fg}" stroke-width="0.8" />`;
+    if (n <= 24) {
+      const [tx, ty] = pos(i, r + 12);
+      svg += `<text x="${tx}" y="${ty}" font-size="7" fill="${fg}" text-anchor="middle" dominant-baseline="central">${i + 1}</text>`;
+    }
+  });
+  return `<svg width="180" height="180" viewBox="-60 -60 120 120">${svg}</svg>`;
+}
+
+// tafetán con hilos separados: urdimbres atrás, tramas encima,
+// y donde (fila + col) % 2 === 0 la urdimbre se vuelve a dibujar adelante
+function crucesSVG(cols, filas, ancho, alto) {
+  const urdimbreCruces = calcularSecuenciaColores(cols);
+  const tramaCruces = calcularSecuenciaColores(filas);
+  const m = 0.14;                     // aire a cada lado del hilo
+  const borde = 'stroke="var(--foreground)" stroke-width="0.03"';
+  let s = '';
+  for (let col = 0; col < cols; col++) s += `<rect x="${col + m}" y="0" width="${1 - 2 * m}" height="${filas}" fill="${urdimbreCruces[col]}" ${borde} />`;
+  for (let fila = 0; fila < filas; fila++) s += `<rect x="0" y="${fila + m}" width="${cols}" height="${1 - 2 * m}" fill="${tramaCruces[fila]}" ${borde} />`;
+  for (let fila = 0; fila < filas; fila++) {
+    for (let col = 0; col < cols; col++) {
+      if ((fila + col) % 2 === 0) s += `<rect x="${col + m}" y="${fila}" width="${1 - 2 * m}" height="1" fill="${urdimbreCruces[col]}" ${borde} />`;
+    }
+  }
+  return `<svg width="${ancho}" ${alto ? `height="${alto}"` : ''} viewBox="0 0 ${cols} ${filas}">${s}</svg>`;
 }
 
 // ---------- GUARDAR ----------
@@ -689,7 +848,11 @@ bGotero.onclick = () => {
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#selector, .muestra')) cerrarSelector();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarSelector(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  cerrarSelector();
+  document.body.classList.remove('info');
+});
 
 // lee los hex válidos de la paleta y pinta los cuadraditos
 // con menos de 2 colores válidos se mantiene la paleta anterior
@@ -810,8 +973,11 @@ document.querySelectorAll('input[type=number]').forEach(input => {
   caja.insertBefore(input, caja.lastChild);
 });
 document.querySelectorAll('#modo button').forEach(b => b.onclick = () => mostrarSeccion(b.dataset.modo));
-// botón i: alterna entre los controles y el texto que explica la herramienta
-document.getElementById('bInfo').onclick = () => document.getElementById('panel').classList.toggle('info');
+// botón i: abre / cierra la info sobre el canvas, dibujada con el patrón actual
+document.getElementById('bInfo').onclick = () => {
+  document.body.classList.toggle('info');
+  actualizarInfo();
+};
 // cambiar el grosor vuelve a tejer el mismo patrón
 document.getElementById('grosor').onchange = () => { leerGrosor(); background(CONFIG.colorFondo); tejer(); };
 document.getElementById('bAleatorio').onclick = generarAleatorio;

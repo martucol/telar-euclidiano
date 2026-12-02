@@ -128,13 +128,12 @@
       <h2><span class="numero">02</span>Del ritmo al color</h2>
       <p>Cada pulso <span class="circ lleno"></span> es un hilo que pasa al color siguiente de la paleta.</p>
       <p>Cada paso vacío <span class="circ"></span> mantiene el color del hilo anterior.</p>
-      <p class="nota">al repetir la secuencia, los hilos forman franjas.</p>
+      <p class="nota">la secuencia se repite a lo largo de los hilos.</p>
     </div>
     <div class="dibujo">
       <div id="tiraBase"></div>
       <div class="signo">→</div>
       <div style="flex: 1">
-        <div class="rotulo">27 hilos</div>
         <div class="franjas" id="franjasBase"></div>
       </div>
     </div>
@@ -150,7 +149,6 @@
       <div id="tiraAcento"></div>
       <div class="signo">→</div>
       <div style="flex: 1">
-        <div class="rotulo">27 hilos</div>
         <div class="franjas" id="franjasAcento"></div>
       </div>
     </div>
@@ -173,11 +171,11 @@
 
   <section id="resultado">
     <div>
-      <div class="rotulo"><span>cruces</span><span id="medidaCruces"></span></div>
+      <div class="rotulo"><span>cruces</span></div>
       <div id="crucesGrandes"></div>
     </div>
     <div>
-      <div class="rotulo"><span>tejido · E(6,9) · E(4,6)</span><span id="medida"></span></div>
+      <div class="rotulo"><span>tejido · E(6,9) · E(4,6)</span></div>
       <div id="tejido"></div>
     </div>
   </section>
@@ -380,7 +378,6 @@ function dibujarCrucesGrandes() {
   const lado = caja.clientWidth / cols;
   const filas = Math.floor(caja.clientHeight / lado);
   caja.innerHTML = crucesSVG(cols, filas, caja.clientWidth, filas * lado);
-  document.getElementById('medidaCruces').textContent = `${cols} × ${filas} hilos`;
 }
 
 // mitad derecha, tejido final: filasResultado hilos de alto (el tile), columnas según el ancho
@@ -390,7 +387,6 @@ function dibujarResultado() {
   const cols = Math.round(filas * caja.clientWidth / caja.clientHeight);
   caja.innerHTML = tejidoSVG(cols, filas, '100%', '100%');
   caja.firstChild.style.height = '100%';
-  document.getElementById('medida').textContent = `${cols} × ${filas} hilos`;
 }
 
 dibujarCirculo();
