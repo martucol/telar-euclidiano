@@ -21,41 +21,182 @@
       --background: #efe6d2;
       margin: 0;
       display: flex;
-      min-height: 100vh;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
       background: var(--background);
-      color: #b1d1f5;
       color: var(--foreground);
-      font: 12px monospace;
+      font: 14px monospace;
     }
     canvas { display: block; }
 
+    /* el canvas ocupa todo lo que queda arriba de los controles */
+    #lienzo { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+    #lienzo canvas { position: absolute; top: 0; left: 0; }
+
+    /* ---------- PANEL DE ABAJO ----------
+       arriba: título y receta · abajo: controles en una fila */
     #panel {
-      width: 280px;
       flex-shrink: 0;
-      padding: 30px 24px;
-      /* en la pantalla de inicio la barra de estado y la del home van encima de la página */
-      padding-top: calc(30px + env(safe-area-inset-top));
-      padding-bottom: calc(30px + env(safe-area-inset-bottom));
-      border-right: 1px solid var(--foreground);
+      padding: 16px 28px;
+      /* en la pantalla de inicio la barra del home va encima de la página */
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--foreground);
+      /* en el iPad, mantener apretado un botón o el rango no selecciona texto ni abre el menú */
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #cabecera {
       display: flex;
-      flex-direction: column;
-    }
-    #leyenda {
-      margin-top: auto;
-      margin-bottom: 0;
-    }
-    /* receta: E(k,n) E(a,k), arriba de la línea que la separa de guardar */
-    #receta {
-      margin: 0;
+      align-items: center;
+      gap: 40px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--foreground);
-      font-size: 16px;
     }
-    #receta p { margin: 0 0 8px; }
+    h1 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      font-size: 24px;
+      font-weight: normal;
+      margin: 0;
+      text-transform: uppercase;
+    }
+    #controles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 20px 40px;
+      padding-top: 16px;
+    }
+    /* los rótulos (paleta, pasos, zoom) arriba, alineados; los botones abajo */
+    #controles { align-items: stretch; }
+    .grupo { display: flex; flex-direction: column; gap: 4px; }
+    .grupo > :last-child { margin-top: auto; }
+    /* todas las filas de botones del mismo alto, así quedan centradas en la misma línea */
+    .fila { display: flex; align-items: center; gap: 10px; min-height: 64px; }
+    .rotulo { font-size: 11px; text-transform: uppercase; opacity: 0.7; }
+    .nota { opacity: 0.6; }
+
+    /* todos los botones del panel son redondos y grandes, para el dedo */
+    button {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid var(--foreground);
+      cursor: pointer;
+      touch-action: manipulation;   /* sin zoom por doble toque */
+    }
+    .redondo {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: 50%;
+      text-transform: uppercase;
+    }
+    .redondo.lleno {
+      color: var(--background);
+      background: var(--foreground);
+    }
+    .redondo:disabled { opacity: 0.3; cursor: default; }
+    /* el anillo de foco solo con teclado, no al tocar */
+    button:focus:not(:focus-visible) { outline: none; }
+    /* solo con mouse: en pantallas táctiles el hover queda pegado después del toque */
+    @media (hover: hover) {
+      button:not(:disabled):hover { opacity: 0.6; }
+    }
+    /* i relleno para que se vea; con la info abierta pasa a × con contorno */
+    #bInfo {
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+      font-weight: bold;
+      text-transform: none;
+      color: var(--background);
+      background: var(--foreground);
+    }
+    body.info #bInfo { color: inherit; background: transparent; }
+    #bMas { font-size: 22px; border-style: dashed; }
+    #zoom .redondo { font-size: 26px; line-height: 1; }
+    /* apagado: atenuado y tachado · prendido: relleno */
+    /* del tamaño de los otros, con un segundo borde unos px afuera
+       apagado: atenuado y tachado · prendido: relleno */
+    #bAcento {
+      font-size: 10px;
+      outline: 1px solid var(--foreground);
+      outline-offset: 3px;
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+    #bAcento.lleno { opacity: 1; text-decoration: none; }
+    .fila #bAcento { margin-right: 6px; }
+    /* centrado con las filas de 64px: baja la mitad de lo que se pasa */
+    #bGenerar { align-self: flex-end; width: 72px; height: 72px; margin: 0 0 -4px auto; font-size: 12px; }
+
+    /* ---------- RANGO DE PASOS ----------
+       un punto por cada cantidad de pasos posible, llenos los que entran en el rango.
+       dos círculos para arrastrar: el mínimo y el máximo */
+    #grupoPasos { flex: 1 1 340px; }
+    #rango { padding: 0 22px; touch-action: none; cursor: pointer; }
+    #riel { position: relative; height: 64px; }
+    #riel .punto, #tramo, .tirador {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #riel .punto {
+      width: min(10px, calc(60% / var(--cant)));
+      aspect-ratio: 1;
+      box-sizing: border-box;
+      border: 1px solid var(--foreground);
+      border-radius: 50%;
+      background: var(--background);
+    }
+    #riel .punto.lleno { background: var(--foreground); }
+    #tramo { height: 2px; transform: translateY(-50%); background: var(--foreground); }
+    .tirador {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      color: var(--background);
+      background: var(--foreground);
+      border: 3px solid var(--background);
+      box-shadow: 0 0 0 1px var(--foreground);
+      font-size: 14px;
+    }
+    .tirador:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+
+    /* ---------- RECETA ----------
+       E(k,n) y E(a,k) una al lado de la otra, una vuelta de la secuencia cada una */
+    /* E(k,n) arriba y E(a,k) abajo, rótulo a la izquierda: los pasos quedan en columna */
+    #receta {
+      flex: 1;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 6px 20px;
+      min-width: 0;
+      /* siempre el alto de las dos filas: sin acento la fila queda centrada y el título no se mueve */
+      min-height: 56px;
+      align-content: center;
+    }
+    #receta .rotuloReceta { white-space: nowrap; }
+    #receta .rotuloReceta .nota { margin-left: 8px; font-size: 11px; }
+    #receta .tira .hilo { height: 14px; margin-bottom: 3px; }
+    #receta .tira .circ { width: min(50%, 6px); }
+    #receta .tira .circ.grande { width: min(100%, 9px); }
     /* una vuelta de la secuencia, como unidimensional.html: un hilo por paso,
        abajo un punto por cada k y, con acento, un punto por cada a */
-    .tira { display: grid; margin-bottom: 14px; }
-    .tira .hilo { height: 36px; margin-bottom: 6px; }
+    .tira { display: grid; }
+    .tira .hilo { height: 32px; margin-bottom: 6px; }
     /* ● pulso · ○ paso vacío · ● grande acento, como banner.html */
     .circ {
       display: inline-block;
@@ -71,57 +212,66 @@
     /* en las tiras los normales van a 60% de la columna, así el grande se distingue aunque sean angostas */
     .tira .circ { width: min(60%, 8px); height: auto; aspect-ratio: 1; place-self: center; }
     .tira .circ.grande { width: min(100%, 12px); }
-    #lienzo { flex: 1; overflow: hidden; position: relative; }
 
-    h1 {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 16px;
-      font-weight: normal;
-      margin: 0 0 30px;
-      text-transform: uppercase;
+    /* ---------- SELECTOR DE COLOR ----------
+       cuadro saturación/brillo, barra de tono, gotero y un botón extra (quitar / aleatorio) */
+    #selector {
+      position: fixed;
+      z-index: 2;
+      width: 240px;
+      padding: 12px;
+      background: var(--background);
+      border: 1px solid var(--foreground);
+      border-radius: 16px;
     }
-    /* botón i: círculo con outline, relleno cuando la info está abierta
-       botón ajustes (solo celular): igual pero alargado, relleno con el panel abierto */
-    #bInfo, #bPanel {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 20px;
-      height: 20px;
-      margin: 0;
-      padding: 0;
-      border-radius: 50%;
-      color: inherit;
-      background: transparent;
-      text-transform: none;
+    #sv {
+      position: relative;
+      height: 150px;
+      border-radius: 8px;
+      cursor: crosshair;
+      touch-action: none;
+      background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
     }
-    #bPanel { display: none; width: auto; padding: 0 10px; border-radius: 10px; font-size: 11px; }
-    body.info #bInfo, body.ajustes #bPanel {
-      color: var(--background);
-      background: var(--foreground);
+    #tono {
+      position: relative;
+      height: 28px;
+      margin-top: 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      touch-action: none;
+      background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
     }
-    #controles {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+    #svMarca, #tonoMarca {
+      position: absolute;
+      pointer-events: none;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #000;
     }
-    /* info: tapa el canvas y explica el patrón actual paso a paso, como banner.html */
+    #svMarca { width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); }
+    #tonoMarca { top: 2px; bottom: 2px; width: 10px; border-radius: 5px; transform: translateX(-50%); }
+    #selectorBotones { display: flex; gap: 8px; margin-top: 12px; }
+    .pildora { flex: 1; padding: 12px 0; border-radius: 999px; text-transform: uppercase; font-size: 12px; }
+    .pildora.lleno { color: var(--background); background: var(--foreground); }
+
+    /* ---------- INFO ----------
+       tapa el canvas y explica el patrón actual paso a paso, como banner.html */
     #info {
       display: none;
       position: absolute;
+      z-index: 1;
       inset: 0;
       overflow: auto;
       padding: 30px 40px;
+      /* en la pantalla de inicio la barra de estado va encima de la página */
+      padding-top: calc(30px + env(safe-area-inset-top));
       background: var(--background);
+      font-size: 12px;
       line-height: 1.5;
     }
     body.info #info { display: block; }
-    #info > * { max-width: 1100px; }
     #info p { margin: 0 0 10px; }
     #info a { color: inherit; }
-    #info h2 { font-size: 12px; margin-bottom: 14px; }
+    #info h2 { font-size: 12px; font-weight: normal; margin: 0 0 14px; text-transform: uppercase; }
     #info h2 b { font-size: 18px; font-weight: normal; margin-right: 8px; }
     #info .paso {
       display: grid;
@@ -133,10 +283,10 @@
     #infoUso { max-width: 560px; padding-top: 24px; }
     #info footer { margin-top: 40px; opacity: 0.6; }
     #info .nota, #info .rotulo { opacity: 0.6; }
-    #info .rotulo { font-size: 10px; text-transform: uppercase; margin-bottom: 6px; }
+    #info .rotulo { font-size: 10px; margin-bottom: 6px; }
     #info .dibujo { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
     /* las tiras 02 y 03 siguen a la derecha repitiendo la secuencia, atenuada (.eco), hasta donde entra */
-    #info .tira { flex: 1; min-width: 300px; overflow: hidden; row-gap: 8px; align-items: center; justify-items: center; margin: 0; }
+    #info .tira { flex: 1; min-width: 300px; overflow: hidden; row-gap: 8px; align-items: center; justify-items: center; justify-content: start; margin: 0; }
     #info .eco { opacity: 0.35; }
     /* cada vuelta de la secuencia entre corchetes, con aire entre una y otra */
     #info .tira .celda { width: 100%; display: flex; justify-content: center; align-items: center; }
@@ -150,270 +300,37 @@
     #info .franjas { display: flex; gap: 1px; height: 80px; }
     #info .franjas span { flex: 1; }
     #info .franjas.trama { flex-direction: column; }
-    h2 { font-size: 11px; font-weight: normal; margin: 0 0 12px; text-transform: uppercase; }
-    section { margin-bottom: 34px; }
-
-    label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    input {
-      width: 80px;
-      font: inherit;
-      color: inherit;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--foreground);
-    }
-    button {
-      display: block;
-      width: 100%;
-      margin-top: 14px;
-      padding: 7px 0;
-      font: inherit;
-      color: var(--background);
-      background: var(--foreground);
-      border: 1px solid var(--foreground);
-      text-transform: uppercase;
-      cursor: pointer;
-      touch-action: manipulation;   /* sin zoom por doble toque en celular */
-    }
-    /* solo con mouse: en pantallas táctiles el hover queda pegado después del toque */
-    @media (hover: hover) {
-      button:hover { opacity: 0.6; }
-    }
-    /* tabs aleatorio / custom: línea abajo, la activa se abre como solapa */
-    #modo { 
-      display: flex; 
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--foreground);
-    }
-    #modo button { 
-      flex: 1; 
-      margin-top: 0;
-      color: inherit;
-      background: transparent;
-      border-color: transparent;
-      border-bottom: none;
-      opacity: 0.6; 
-    }
-    #modo button:hover { opacity: 1; }
-    #modo button.activo { 
-      opacity: 1; 
-      margin-bottom: -1px;
-      background: var(--background);
-      border-color: var(--foreground);
-    }
-    summary { cursor: pointer; margin-bottom: 8px; }
-    [hidden] { display: none; }
-    /* número con botones − y +, sin las flechitas del navegador */
-    .numero { display: flex; align-items: center; }
-    .numero input { width: 32px; text-align: center; }
-    .numero button {
-      width: 24px;
-      margin: 0;
-      padding: 2px 0 4px;
-      font-size: 18px;
-      line-height: 1;
-      color: inherit;
-      background: transparent;
-      border: none;
-    }
-    input[type=number] { -moz-appearance: textfield; appearance: textfield; }
-    input::-webkit-inner-spin-button,
-    input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    /* cuadradito al lado de cada hex: abre el selector de color */
-    label .muestra { width: 16px; height: 16px; cursor: pointer; }
-    input:disabled, input:disabled + .muestra { opacity: 0.4; cursor: default; }
-    #bloqueAcento label > span:not(.toggle) { display: flex; align-items: center; gap: 8px; }
-    /* toggle sí / no: el checkbox queda invisible y el span de al lado lo dibuja */
-    input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; }
-    .toggle {
-      position: relative;
-      width: 44px;
-      height: 18px;
-      border: 1px solid var(--foreground);
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    .toggle::before {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--foreground);
-    }
-    .toggle::after {
-      content: 'no';
-      position: absolute;
-      top: 0;
-      right: 6px;
-      font-size: 10px;
-      line-height: 18px;
-      text-transform: uppercase;
-    }
-    input:checked + .toggle { background: var(--foreground); }
-    input:checked + .toggle::before { left: auto; right: 2px; background: var(--background); }
-    input:checked + .toggle::after { content: 'sí'; right: auto; left: 7px; color: var(--background); }
-    input:focus-visible + .toggle { outline: 1px solid var(--foreground); outline-offset: 2px; }
-    /* selector de color propio: cuadro saturación/brillo, barra de tono y gotero */
-    #selector {
-      position: absolute;
-      z-index: 1;
-      width: 160px;
-      padding: 8px;
-      background: var(--background);
-      border: 1px solid var(--foreground);
-    }
-    #sv {
-      position: relative;
-      height: 100px;
-      cursor: crosshair;
-      touch-action: none;
-      background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
-    }
-    #tono {
-      position: relative;
-      height: 14px;
-      margin-top: 8px;
-      cursor: pointer;
-      touch-action: none;
-      background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
-    }
-    #svMarca, #tonoMarca {
-      position: absolute;
-      pointer-events: none;
-      border: 1px solid #fff;
-      box-shadow: 0 0 0 1px #000;
-    }
-    #svMarca { width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); }
-    #tonoMarca { top: -2px; bottom: -2px; width: 4px; transform: translateX(-50%); }
-    #bGotero { margin-top: 8px; padding: 4px 0; }
-    #muestras { float: right; }
-    .muestra {
-      display: inline-block;
-      width: 12px;
-      height: 12px;
-      margin-left: 2px;
-      border: 1px solid var(--foreground);
-    }
+    /* paleta base (02) y color de acento (03) abajo de las tiras, como banner.html */
+    #info .paleta { flex-basis: 100%; display: flex; align-items: center; gap: 6px; }
+    #info .paleta .rotulo { margin: 0 8px 0 0; }
+    #info .paleta i { width: 20px; height: 20px; border: 1px solid var(--foreground); }
 
     /* ---------- CELULAR ----------
-       el panel pasa arriba y se pliega a la barra del título; el canvas ocupa el resto.
-       abierto, los controles tapan la parte de arriba del canvas sin cambiarle el tamaño */
+       los controles bajan en varias filas, la receta pasa abajo del título */
     @media (max-width: 800px) {
-      body {
-        flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-        min-height: 0;
-        overflow: hidden;
-        font-size: 14px;
-      }
-      #panel {
-        position: relative;
-        z-index: 1;
-        width: auto;
-        padding: 12px 16px;
-        padding-top: calc(12px + env(safe-area-inset-top));
-        border-right: none;
-        border-bottom: 1px solid var(--foreground);
-      }
-      h1 { gap: 10px; margin: 0; }
-      #bPanel { display: flex; margin-left: auto; }
-      #controles {
-        display: none;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        max-height: 80dvh;
-        overflow-y: auto;
-        padding: 20px 16px;
-        background: var(--background);
-        border-bottom: 1px solid var(--foreground);
-      }
-      body.ajustes #controles { display: flex; }
-      section { margin-bottom: 24px; }
-      label { margin-bottom: 12px; }
-      /* 16px: con menos, iOS hace zoom al tocar el campo */
-      input { font-size: 16px; }
-      .numero button { width: 36px; padding: 4px 0 6px; font-size: 22px; }
-      label .muestra { width: 22px; height: 22px; }
-      button { padding: 10px 0; }
+      #panel { padding: 12px 16px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+      #cabecera { flex-direction: column; align-items: stretch; gap: 12px; padding-bottom: 12px; }
+      h1 { justify-content: space-between; font-size: 18px; }
+      #receta { gap: 8px 12px; }
+      #receta .rotuloReceta .nota { display: none; }
+      #controles { gap: 14px 20px; padding-top: 12px; }
+      #grupoPasos { order: -1; flex-basis: 100%; }
+      .redondo { width: 44px; height: 44px; }
+      #bGenerar { width: 64px; height: 64px; margin-bottom: 0; }
 
-      #info { padding: 20px 16px; }
+      #info { padding: 20px 16px; padding-top: calc(20px + env(safe-area-inset-top)); }
       #info .paso { grid-template-columns: minmax(0, 1fr); gap: 16px; }
       #info .dibujo { gap: 12px; }
       /* las tiras más largas que la pantalla se deslizan de costado */
       #info .tira { flex-basis: 100%; min-width: 0; overflow-x: auto; }
     }
+
+    /* al final: que ningún display de arriba le gane a hidden */
+    [hidden] { display: none; }
   </style>
   <script src="p5.min.js"></script>
 </head>
 <body>
-
-<aside id="panel">
-  <h1>Telar euclidiano
-    <button id="bPanel" aria-expanded="false" aria-controls="controles">ajustes</button>
-    <button id="bInfo" aria-label="qué es esto">i</button>
-  </h1>
-
-  <div id="controles">
-  <section>
-    <!-- paleta: cerrada muestra los cuadraditos, abierta la lista de hex (máximo 8, vacío = no se usa) -->
-    <details id="paleta">
-      <summary>paleta <span id="muestras"></span></summary>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-      <label><input placeholder="#ffffff"><span class="muestra"></span></label>
-    </details>
-    <label>grosor (px) <input id="grosor" type="number" min="1" value="10"></label>
-
-  </section>
-  <div id="modo">
-      <button data-modo="aleatorio" class="activo">Aleatorio</button>
-      <button data-modo="custom">Custom</button>
-    </div>
-  <section id="sAleatorio">
-    <label>cant. colores <input id="aColores" type="number" min="2" max="8" value="3"></label>
-    <label>pasos mín <input id="aMin" type="number" min="3" value="3"></label>
-    <label>pasos máx <input id="aMax" type="number" min="2" value="29"></label>
-    <label>usar acento <input id="aAcento" type="checkbox"><span class="toggle"></span></label>
-    <!-- solo visible con acento. se mueve abajo de "usar acento" (aleatorio) o de "acentos" (custom)
-         sin "color aleatorio" el texto queda difuminado y abajo aparece el color para cargar -->
-    <div id="bloqueAcento" hidden>
-      <label>⌙ color aleatorio <input id="acentoAzar" type="checkbox" checked><span class="toggle"></span></label>
-      <label>⌙ color <span><input id="hexAcento" placeholder="#ffffff"><span class="muestra"></span></span></label>
-    </div>
-    <button id="bAleatorio">Generar (r)</button>
-  </section>
-
-  <section id="sCustom" hidden>
-    <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
-    <label>pasos <input id="eN" type="number" min="2" value="12"></label>
-    <label>pulsos <input id="eK" type="number" min="1" value="4"></label>
-    <label>acentos <input id="eA" type="number" min="0" value="2"></label>
-    <button id="bExacto">Generar (r)</button>
-  </section>
-
-  <section id="leyenda">
-    <div id="receta"></div>
-    <button id="bCompleto">Guardar PNG (g)</button>
-    <button id="bTile">Guardar tile (t)</button>
-  </section>
-  </div>
-</aside>
 
 <main id="lienzo">
   <!-- info: se abre con la i, tapa el canvas. los pasos se dibujan con el patrón actual (actualizarInfo) -->
@@ -421,11 +338,12 @@
     <p>Telar euclidiano es un instrumento digital que convierte ritmos en tejidos de píxeles. Así se arma el patrón que está en pantalla:</p>
     <div id="infoPasos"></div>
     <div id="infoUso">
-      <p>En modo ALEATORIO se eligen los rangos y el sistema sortea el resto. En modo CUSTOM se definen los pasos, los pulsos y los acentos.</p>
-      <p>Abajo en el panel queda la secuencia del patrón, y cada patrón se puede guardar como imagen o como mosaico.</p>
+      <p>Abajo se eligen los colores de la paleta, entre cuántos pasos puede tener la secuencia y si lleva acento. Al tocar GENERAR (o la tecla R) el sistema sortea el resto.</p>
+      <p>Arriba de los controles queda la secuencia del patrón. Con la tecla G se guarda como imagen y con la T como mosaico.</p>
     </div>
     <footer>
       hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF<br/>
+      <a href="parametrico.html">versión paramétrica</a> ·
       <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a> ·
       <a href="https://github.com/martucol/telar-euclidiano">código</a>
       <p style="margin-top: 14px">Telar euclidiano se basa en el secuenciador euclidiano de <a href="https://ezequielabregu.github.io/code-that-sounds-es/chapters/sequencing.es.html" target="_blank">Code that sounds</a>.</p>
@@ -433,28 +351,82 @@
   </div>
 </main>
 
+<footer id="panel">
+  <div id="cabecera">
+    <h1>Telar euclidiano
+      <button id="bInfo" class="redondo" aria-label="qué es esto">i</button>
+    </h1>
+    <div id="receta"></div>
+  </div>
+
+  <div id="controles">
+    <!-- paleta: un círculo por color, al tocarlo se abre el selector. + agrega un color -->
+    <div class="grupo">
+      <div class="rotulo">paleta</div>
+      <div class="fila" id="paleta"></div>
+    </div>
+
+    <!-- rango de pasos: un solo control con dos tiradores, mínimo y máximo -->
+    <div class="grupo" id="grupoPasos">
+      <div class="rotulo">pasos <span id="textoPasos" class="nota"></span></div>
+      <div id="rango">
+        <div id="riel">
+          <span id="tramo"></span>
+          <span class="tirador" id="tMin" role="slider" tabindex="0" aria-label="pasos mínimo"></span>
+          <span class="tirador" id="tMax" role="slider" tabindex="0" aria-label="pasos máximo"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- acento: botón sí / no y al lado el color (con el selector se puede elegir aleatorio) -->
+    <div class="grupo">
+      <div class="fila">
+        <button id="bAcento" class="redondo" aria-pressed="false">acento</button>
+        <button id="bColorAcento" class="redondo color" aria-label="color de acento"></button>
+      </div>
+    </div>
+
+    <!-- zoom: el grosor de los hilos, sin número -->
+    <div class="grupo">
+      <div class="rotulo">zoom</div>
+      <div class="fila" id="zoom">
+        <button id="bMenos" class="redondo" aria-label="alejar">−</button>
+        <button id="bMasZoom" class="redondo" aria-label="acercar">+</button>
+      </div>
+    </div>
+
+    <button id="bGenerar" class="redondo lleno">generar</button>
+  </div>
+</footer>
+
 <div id="selector" hidden>
   <div id="sv"><span id="svMarca"></span></div>
   <div id="tono"><span id="tonoMarca"></span></div>
-  <button id="bGotero" type="button">gotero</button>
+  <div id="selectorBotones">
+    <button id="bGotero" class="pildora" type="button">gotero</button>
+    <button id="bExtra" class="pildora" type="button"></button>
+  </div>
 </div>
 
 <script>
 // =====================================================
 // TELAR EUCLIDIANO (p5.js) · herramienta online
-// mismo algoritmo que auto.html (Anexo B), con:
-// - parámetros desde el panel, acento opcional
-// - leyenda en el panel, guardar canvas (png) y tile repetible (svg)
-// Teclas: R generar (según el modo activo) · G guardar png · T guardar tile svg
+// mismo algoritmo que parametrico.html y auto.html (Anexo B), con controles didácticos:
+// - paleta en círculos, rango de pasos con un solo control, acento como botón, zoom − +
+// - sin modo custom: siempre se sortea dentro del rango
+// Teclas: R generar · G guardar png · T guardar tile svg
 // =====================================================
 
 // ---------- PARÁMETROS INICIALES ----------
 const CONFIG = {
   grosorHilo: 10,      // px por "hilo". la cantidad de "hilos" horizontales y verticales se calcula a partir del ancho / alto del lienzo
   grosorHiloMovil: 6,  // grosorHilo inicial en celular: más finito para que entren más hilos en la pantalla chica
-  nColores: 3,         // se eligen aleatoriamente de la paleta. con acento: 1 para el acento, el resto para la base. sin acento: todos base
+  grosoresZoom: [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40],   // grosorHilo posibles con − y +
+  nColores: 3,         // se calcula al generar: todos los colores de la paleta (más el acento si es propio)
+  maxColores: 6,       // círculos de la paleta como máximo
   nMin: 3,             // minimo valor para n, como minimo 3 porque k tiene que ser al menos 2 para que haya acento
   nMax: 29,            // maximo valor para n
+  nTope: 40,           // el máximo que llega a marcar el rango de pasos
   acento: false,       // con acento: a entre 1 y k - 1 · sin acento: a = 0
   tiempoHilo: 10,      // ms que tarda cada hilo en dibujarse
   paletaColores: ['#b1d1f5', '#efa5e4', '#d8f707', '#8a5a2b'],
@@ -476,17 +448,10 @@ let hiloActual;         // índice del hilo que se está dibujando ahora en la f
 let t0;                 // momento en que arrancó el hilo actual, para calcular porcentajeHiloDibujado
 
 // ---------- ALGORITMO ----------
-// modo aleatorio: n, k y a al azar
+// n, k y a al azar
 function inicializarPatron() {
   elegirColores();
   patron = generarPatron();
-  tejer();
-}
-
-// modo custom: k, n y a dados por el usuario
-function patronExacto(k, n, a) {
-  elegirColores();
-  patron = crearPatron(k, n, a);
   tejer();
 }
 
@@ -496,7 +461,7 @@ function elegirColores() {
   coloresBase = CONFIG.acento ? colores.slice(1) : colores;   // sin acento todos los colores son base
   // acento elegido por el usuario: la base sale de la paleta sin ese color
   if (CONFIG.acento && !CONFIG.acentoAlAzar) {
-    const sinAcento = CONFIG.paletaColores.filter(c => hexLargo(c).toLowerCase() !== hexLargo(CONFIG.colorAcento).toLowerCase());
+    const sinAcento = CONFIG.paletaColores.filter(c => !mismoColor(c, CONFIG.colorAcento));
     colorAcento = CONFIG.colorAcento;
     coloresBase = shuffle(sinAcento.length ? sinAcento : CONFIG.paletaColores).slice(0, CONFIG.nColores - 1);
   }
@@ -587,14 +552,13 @@ function periodo() {
 }
 
 // ---------- INICIO ----------
-// mismo corte que el @media del css: en celular el panel va arriba
+// mismo corte que el @media del css
 const MOVIL = matchMedia('(max-width: 800px)');
 
-// todo lo que queda a la derecha del panel · en celular, abajo de la barra del panel
+// todo lo que queda arriba del panel
 function tamañoLienzo() {
-  const panel = document.getElementById('panel');
-  if (MOVIL.matches) return [windowWidth, windowHeight - panel.offsetHeight];
-  return [windowWidth - panel.offsetWidth, windowHeight];
+  const lienzo = document.getElementById('lienzo');
+  return [lienzo.clientWidth, lienzo.clientHeight];
 }
 
 function setup() {
@@ -602,7 +566,9 @@ function setup() {
   noStroke();
   background(CONFIG.colorFondo);
   calcularCantHilos();
-  inicializarPatron();
+  generar();
+  // el panel puede cambiar de alto (la receta, los controles que bajan de fila): el canvas lo sigue
+  new ResizeObserver(windowResized).observe(document.getElementById('lienzo'));
 }
 
 // mismo patrón, recalcula cuántos hilos entran y vuelve a tejer
@@ -685,17 +651,19 @@ function coloresSinAcento(cantTotalPasos) {
   return secuenciaColores;
 }
 
-// receta en el panel, una vuelta de la secuencia (n hilos):
+// receta arriba de los controles, una vuelta de la secuencia (n hilos):
 // E(k,n) sola, cada pulso pasa al siguiente color base, abajo ● pulso · ○ paso vacío
 // con acento, E(a,k) abajo: solo los hilos que toma el acento, abajo ● grande en cada acento
 function actualizarLeyenda() {
   const n = patron.n;
   const separacion = n > 60 ? 0 : n > 30 ? 1 : 2;   // con muchos pasos los hilos se juntan para entrar
-  const tira = celdas => `<div class="tira" style="grid-template-columns: repeat(${n}, minmax(0, 1fr)); column-gap: ${separacion}px">${celdas}</div>`;
+  // cada tira pide 16px por paso y se achica si no entra
+  const tira = celdas => `<div class="tira" style="width: ${n * 16}px; max-width: 100%; grid-template-columns: repeat(${n}, minmax(0, 1fr)); column-gap: ${separacion}px">${celdas}</div>`;
+  const bloque = (titulo, contenido) => `<div class="rotuloReceta">${titulo}</div>${contenido}`;
 
   const hilosK = coloresSinAcento(n).map(hiloHTML).join('');
   const circulosK = patron.secuencia.map(paso => circuloHTML(paso ? 1 : 0)).join('');
-  let html = `<p>E(${patron.k},${n})</p>` + tira(hilosK + circulosK);
+  let html = bloque(`E(${patron.k},${n})<span class="nota">${patron.k} pulsos en ${n} pasos</span>`, tira(hilosK + circulosK));
 
   if (patron.a) {
     // el acento dura desde su 2 hasta el próximo 1
@@ -705,7 +673,9 @@ function actualizarLeyenda() {
       if (paso === 2) enAcento = true;
       return hiloHTML(enAcento ? colorAcento : 'transparent');
     }).join('');
-    html += `<p>E(${patron.a},${patron.k})</p>` + tira(hilosA + patron.secuencia.map(circuloHTML).join(''));
+    html += bloque(`E(${patron.a},${patron.k})<span class="nota">${patron.a} acentos en ${patron.k} pulsos</span>`,
+      // solo los pulsos: los pasos vacíos no cuentan para E(a,k), quedan sin círculo
+      tira(hilosA + patron.secuencia.map(paso => paso ? circuloHTML(paso) : '<span></span>').join('')));
   }
   document.getElementById('receta').innerHTML = html;
 }
@@ -742,8 +712,8 @@ function actualizarInfo() {
     }
     return `<div class="tira" style="grid-template-columns: ${plantilla}; column-gap: ${separacion}px">${celdas}</div>`;
   };
-  // hilos para llenar el ancho (hasta 1100px, menos en pantallas chicas): después de la primera vuelta (i >= n) van atenuados y se cortan en el borde
-  const cantHilos = max(n, ceil(min(1100, width) / (anchoColumna + separacion)));
+  // hilos para llenar todo el ancho: después de la primera vuelta (i >= n) van atenuados y se cortan en el borde
+  const cantHilos = max(n, ceil(width / (anchoColumna + separacion)));
   const eco = (html, i) => i >= n ? html.replace('class="', 'class="eco ') : html;
   const repetida = celdaDe => [...Array(cantHilos).keys()].map(i => eco(celdaDe(secuencia[i % n]), i));
   const hilosEco = colores => colores.map((c, i) => eco(hiloHTML(c), i));
@@ -751,6 +721,7 @@ function actualizarInfo() {
   const conRotulo = (rotulo, html, estilo = '') => `<div style="${estilo}"><div class="rotulo">${rotulo}</div>${html}</div>`;
   const paso = (numero, titulo, texto, dibujo) => `<section class="paso"><div><h2><b>${numero}</b>${titulo}</h2>${texto}</div><div class="dibujo">${dibujo}</div></section>`;
   const lleno = circuloHTML(1), vacio = circuloHTML(0), grande = circuloHTML(2);
+  const paleta = (rotulo, colores) => `<div class="paleta"><span class="rotulo">${rotulo}</span>${colores.map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
 
   let html = paso('01', 'La secuencia rítmica',
     `<p><b>E(${k},${n})</b> = <b>${k} pulsos</b> distribuidos en <b>${n} pasos</b>.</p>
@@ -768,7 +739,7 @@ function actualizarInfo() {
     tiraVueltas([
       [`E(${k},${n})`, repetida(p => circuloHTML(p ? 1 : 0))],
       ['hilos', hilosEco(coloresSinAcento(cantHilos))],
-    ], cantHilos));
+    ], cantHilos) + paleta('paleta base', coloresBase));
 
   if (a) {
     const secuenciaA = secuenciaEuclides(a, k);
@@ -782,7 +753,7 @@ function actualizarInfo() {
         [`E(${a},${k})`, filaA],
         ['secuencia', repetida(circuloHTML)],
         ['hilos', hilosEco(calcularSecuenciaColores(cantHilos))],
-      ], cantHilos));
+      ], cantHilos) + paleta('acento', [colorAcento]));
   } else {
     html += paso('03', 'Acento',
       `<p class="nota">este patrón no tiene acento.</p>`,
@@ -843,7 +814,7 @@ function crucesSVG(cols, filas, ancho, alto) {
   return `<svg width="${ancho}" ${alto ? `height="${alto}"` : ''} viewBox="0 0 ${cols} ${filas}">${s}</svg>`;
 }
 
-// ---------- GUARDAR ----------
+// ---------- GUARDAR (solo con teclas: G y T) ----------
 // url: dataURL del archivo · nombre: con extensión
 function descargar(url, nombre) {
   const link = document.createElement('a');
@@ -889,34 +860,19 @@ function guardarCompleto() {
   descargar(drawingContext.canvas.toDataURL('image/png'), nombreArchivo('') + '.png');
 }
 
-// ---------- PANEL ----------
-function esHex(hex) {
-  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex);
-}
-
-// #abc → #aabbcc, el selector de color solo acepta 6 cifras
+// ---------- COLORES ----------
+// #abc → #aabbcc
 function hexLargo(hex) {
   return hex.length === 4 ? '#' + [...hex.slice(1)].map(c => c + c).join('') : hex;
 }
 
-// une un campo hex con su cuadradito: el hex pinta el cuadradito, el cuadradito abre el selector
-// si se pega un hex sin #, se lo agrega
-function conectarColor(campoHex, muestra, alCambiar) {
-  campoHex.oninput = () => {
-    if (/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(campoHex.value.trim())) campoHex.value = '#' + campoHex.value.trim();
-    const hex = campoHex.value.trim();
-    muestra.style.background = esHex(hex) ? hex : 'transparent';
-    alCambiar();
-  };
-  muestra.onclick = e => {
-    e.preventDefault();   // que el label no le pase el click al hex
-    if (!campoHex.disabled) abrirSelector(campoHex, muestra);
-  };
+function mismoColor(a, b) {
+  return hexLargo(a).toLowerCase() === hexLargo(b).toLowerCase();
 }
 
 // ---------- SELECTOR DE COLOR ----------
-// propio, sin rgb / hsl: el valor se escribe en el hex de al lado
-const selector = { campoHex: null, h: 0, s: 0, v: 0 };
+// propio, sin rgb / hsl. alElegir recibe el hex cada vez que cambia
+const selector = { alElegir: null, h: 0, s: 0, v: 0 };
 
 function hsvAHex(h, s, v) {
   const f = n => {
@@ -935,17 +891,28 @@ function hexAHsv(hex) {
   return [(h * 60 + 360) % 360, v ? d / v : 0, v];
 }
 
-// abre el selector abajo del cuadradito, arrancando en el color del hex
-function abrirSelector(campoHex, muestra) {
+// abre el selector arriba del círculo tocado, arrancando en su color
+// extra: { texto, activo, accion } para el segundo botón (quitar en la paleta, aleatorio en el acento)
+function abrirSelector(boton, hex, alElegir, extra) {
   const caja = document.getElementById('selector');
-  const hex = campoHex.value.trim();
-  selector.campoHex = campoHex;
-  [selector.h, selector.s, selector.v] = esHex(hex) ? hexAHsv(hex) : [0, 0, 1];
+  selector.alElegir = alElegir;
+  [selector.h, selector.s, selector.v] = hexAHsv(hex);
   pintarSelector();
+
+  const bExtra = document.getElementById('bExtra');
+  bExtra.hidden = !extra;
+  if (extra) {
+    bExtra.textContent = extra.texto;
+    bExtra.classList.toggle('lleno', !!extra.activo);
+    bExtra.onclick = () => { extra.accion(); cerrarSelector(); };
+  }
+
   caja.hidden = false;
-  const r = muestra.getBoundingClientRect();
-  caja.style.left = (r.right - caja.offsetWidth + scrollX) + 'px';
-  caja.style.top = (Math.min(r.bottom + 4, innerHeight - caja.offsetHeight - 4) + scrollY) + 'px';
+  const r = boton.getBoundingClientRect();
+  const izquierda = r.left + r.width / 2 - caja.offsetWidth / 2;
+  caja.style.left = Math.min(Math.max(izquierda, 8), innerWidth - caja.offsetWidth - 8) + 'px';
+  const arriba = r.top - caja.offsetHeight - 10;
+  caja.style.top = (arriba > 8 ? arriba : r.bottom + 10) + 'px';
 }
 
 function cerrarSelector() {
@@ -959,11 +926,9 @@ function pintarSelector() {
   document.getElementById('tonoMarca').style.left = selector.h / 360 * 100 + '%';
 }
 
-// escribe el color en el hex, que actualiza el cuadradito y la paleta
 function aplicarSelector() {
   pintarSelector();
-  selector.campoHex.value = hsvAHex(selector.h, selector.s, selector.v);
-  selector.campoHex.oninput();
+  selector.alElegir(hsvAHex(selector.h, selector.s, selector.v));
 }
 
 // arrastrar sobre un elemento: alMover recibe x e y de 0 a 1
@@ -994,166 +959,191 @@ bGotero.onclick = () => {
   }).catch(() => {});   // cancelado con esc
 };
 
-// se cierra al tocar afuera o con esc
-// en celular, tocar el canvas también pliega el panel
+// ---------- PALETA ----------
+// un círculo por color: tocarlo abre el selector (con quitar, si quedan más de 2)
+// + agrega un color nuevo y abre el selector en él. los cambios se aplican al generar
+function pintarPaleta() {
+  const contenedor = document.getElementById('paleta');
+  contenedor.innerHTML = '';
+  CONFIG.paletaColores.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'redondo color';
+    b.style.background = c;
+    b.setAttribute('aria-label', `color ${i + 1}`);
+    b.onclick = () => abrirSelector(b, CONFIG.paletaColores[i],
+      hex => { CONFIG.paletaColores[i] = hex; b.style.background = hex; pintarAcento(); },
+      CONFIG.paletaColores.length > 2 ? { texto: 'quitar', accion: () => { CONFIG.paletaColores.splice(i, 1); pintarPaleta(); } } : null);
+    contenedor.append(b);
+  });
+  if (CONFIG.paletaColores.length < CONFIG.maxColores) {
+    const mas = document.createElement('button');
+    mas.className = 'redondo';
+    mas.id = 'bMas';
+    mas.textContent = '+';
+    mas.setAttribute('aria-label', 'agregar color');
+    mas.onclick = () => {
+      CONFIG.paletaColores.push(hsvAHex(Math.random() * 360, 0.4, 0.9));
+      pintarPaleta();
+      contenedor.children[CONFIG.paletaColores.length - 1].click();
+    };
+    contenedor.append(mas);
+  }
+  pintarAcento();
+}
+
+// ---------- ACENTO ----------
+// botón acento: sí / no. el círculo de al lado es el color:
+// al azar muestra todos los colores de la paleta, elegido muestra ese color
+function pintarAcento() {
+  const bAcento = document.getElementById('bAcento');
+  const bColor = document.getElementById('bColorAcento');
+  bAcento.classList.toggle('lleno', CONFIG.acento);
+  bAcento.setAttribute('aria-pressed', CONFIG.acento);
+  bColor.disabled = !CONFIG.acento;
+  bColor.style.background = CONFIG.acentoAlAzar
+    ? `conic-gradient(${CONFIG.paletaColores.join(', ')}, ${CONFIG.paletaColores[0]})`
+    : CONFIG.colorAcento;
+}
+
+document.getElementById('bAcento').onclick = () => {
+  CONFIG.acento = !CONFIG.acento;
+  if (!CONFIG.acento) cerrarSelector();
+  pintarAcento();
+};
+
+document.getElementById('bColorAcento').onclick = e => abrirSelector(e.currentTarget, CONFIG.colorAcento,
+  hex => { CONFIG.colorAcento = hex; CONFIG.acentoAlAzar = false; pintarAcento(); },
+  { texto: 'aleatorio', activo: CONFIG.acentoAlAzar, accion: () => { CONFIG.acentoAlAzar = true; pintarAcento(); } });
+
+// ---------- RANGO DE PASOS ----------
+// de 3 a nTope: un punto por cada cantidad, llenos los que pueden salir (nMin a nMax)
+const PASOS_PISO = 3;   // k al menos 2 → n al menos 3
+const riel = document.getElementById('riel');
+const cantPuntos = CONFIG.nTope - PASOS_PISO + 1;
+riel.style.setProperty('--cant', cantPuntos);
+const puntos = [];
+for (let n = PASOS_PISO; n <= CONFIG.nTope; n++) {
+  const p = document.createElement('span');
+  p.className = 'punto';
+  p.style.left = posicionPasos(n) + '%';
+  riel.insertBefore(p, document.getElementById('tramo'));
+  puntos.push(p);
+}
+
+function posicionPasos(n) {
+  return (n - PASOS_PISO) / (CONFIG.nTope - PASOS_PISO) * 100;
+}
+
+function pintarRango() {
+  const { nMin, nMax } = CONFIG;
+  puntos.forEach((p, i) => p.classList.toggle('lleno', i + PASOS_PISO >= nMin && i + PASOS_PISO <= nMax));
+  const tramo = document.getElementById('tramo');
+  tramo.style.left = posicionPasos(nMin) + '%';
+  tramo.style.width = (posicionPasos(nMax) - posicionPasos(nMin)) + '%';
+  [['tMin', nMin], ['tMax', nMax]].forEach(([id, valor]) => {
+    const t = document.getElementById(id);
+    t.style.left = posicionPasos(valor) + '%';
+    t.textContent = valor;
+    t.setAttribute('aria-valuenow', valor);
+    t.setAttribute('aria-valuemin', id === 'tMin' ? PASOS_PISO : nMin);
+    t.setAttribute('aria-valuemax', id === 'tMin' ? nMax : CONFIG.nTope);
+  });
+  document.getElementById('textoPasos').textContent =
+    nMin === nMax ? `· siempre ${nMin}` : `· entre ${nMin} y ${nMax}`;
+}
+
+// mueve el tirador activo; si cruza al otro, pasa a mover el otro
+let tiradorActivo = 'max';
+function moverPasos(n) {
+  n = Math.min(Math.max(n, PASOS_PISO), CONFIG.nTope);
+  if (tiradorActivo === 'max' && n < CONFIG.nMin) tiradorActivo = 'min';
+  if (tiradorActivo === 'min' && n > CONFIG.nMax) tiradorActivo = 'max';
+  if (tiradorActivo === 'min') CONFIG.nMin = n;
+  else CONFIG.nMax = n;
+  pintarRango();
+}
+
+// tocar el riel agarra el tirador más cercano
+const valorEn = x => Math.round(PASOS_PISO + x * (CONFIG.nTope - PASOS_PISO));
+arrastrar(riel, x => moverPasos(valorEn(x)));
+// en captura: elige el tirador antes de que arrastrar mueva
+riel.addEventListener('pointerdown', e => {
+  const r = riel.getBoundingClientRect();
+  const n = valorEn(Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1));
+  const aMin = Math.abs(n - CONFIG.nMin), aMax = Math.abs(n - CONFIG.nMax);
+  tiradorActivo = aMin < aMax || (aMin === aMax && n < CONFIG.nMin) ? 'min' : 'max';
+}, true);
+
+// con teclado: flechas
+[['tMin', 'min'], ['tMax', 'max']].forEach(([id, cual]) => {
+  document.getElementById(id).onkeydown = e => {
+    const paso = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!paso) return;
+    e.preventDefault();
+    tiradorActivo = cual;
+    const actual = cual === 'min' ? CONFIG.nMin : CONFIG.nMax;
+    // con teclado no cruza: el mínimo no pasa al máximo ni al revés
+    const nuevo = cual === 'min' ? Math.min(actual + paso, CONFIG.nMax) : Math.max(actual + paso, CONFIG.nMin);
+    moverPasos(nuevo);
+  };
+});
+
+// ---------- ZOOM ----------
+// − y + recorren grosoresZoom: más grosor, hilos más grandes. vuelve a tejer el mismo patrón
+function indiceZoom() {
+  const lista = CONFIG.grosoresZoom;
+  let cercano = 0;
+  lista.forEach((g, i) => { if (Math.abs(g - CONFIG.grosorHilo) < Math.abs(lista[cercano] - CONFIG.grosorHilo)) cercano = i; });
+  return cercano;
+}
+
+function pintarZoom() {
+  const i = indiceZoom();
+  document.getElementById('bMenos').disabled = i === 0;
+  document.getElementById('bMasZoom').disabled = i === CONFIG.grosoresZoom.length - 1;
+}
+
+function zoom(direccion) {
+  const lista = CONFIG.grosoresZoom;
+  CONFIG.grosorHilo = lista[Math.min(Math.max(indiceZoom() + direccion, 0), lista.length - 1)];
+  pintarZoom();
+  calcularCantHilos();
+  background(CONFIG.colorFondo);
+  tejer();
+}
+
+document.getElementById('bMenos').onclick = () => zoom(-1);
+document.getElementById('bMasZoom').onclick = () => zoom(1);
+
+// ---------- GENERAR ----------
+// se usan todos los colores de la paleta; con un acento propio que no está en la paleta, uno más
+function generar() {
+  const acentoAparte = CONFIG.acento && !CONFIG.acentoAlAzar &&
+    !CONFIG.paletaColores.some(c => mismoColor(c, CONFIG.colorAcento));
+  CONFIG.nColores = CONFIG.paletaColores.length + (acentoAparte ? 1 : 0);
+  cerrarSelector();
+  inicializarPatron();
+}
+
+document.getElementById('bGenerar').onclick = generar;
+
+// botón i: abre / cierra la info sobre el canvas, dibujada con el patrón actual
+document.getElementById('bInfo').onclick = () => {
+  document.body.classList.toggle('info');
+  document.getElementById('bInfo').textContent = document.body.classList.contains('info') ? '×' : 'i';
+  actualizarInfo();
+};
+
+// el selector se cierra al tocar afuera o con esc
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('#selector, .muestra')) cerrarSelector();
-  if (e.target.closest('#lienzo')) abrirPanel(false);
+  if (!e.target.closest('#selector, .color')) cerrarSelector();
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   cerrarSelector();
-  abrirPanel(false);
   document.body.classList.remove('info');
+  document.getElementById('bInfo').textContent = 'i';
 });
-
-// celular: el panel se pliega a la barra del título (en compu siempre está abierto)
-function abrirPanel(abierto) {
-  document.body.classList.toggle('ajustes', abierto);
-  document.getElementById('bPanel').setAttribute('aria-expanded', abierto);
-  if (!abierto) cerrarSelector();
-}
-
-// lee los hex válidos de la paleta y pinta los cuadraditos
-// con menos de 2 colores válidos se mantiene la paleta anterior
-function leerPaleta() {
-  const colores = [];
-  document.querySelectorAll('#paleta input:not([type=color])').forEach(input => {
-    const hex = input.value.trim();
-    if (esHex(hex)) colores.push(hex);
-  });
-  document.getElementById('muestras').innerHTML =
-    colores.map(c => `<span class="muestra" style="background:${c}"></span>`).join('');
-  if (colores.length >= 2) CONFIG.paletaColores = colores;
-}
-
-// al azar: el color para cargar se oculta · sin azar: "color aleatorio" difuminado y aparece el color
-// con hex inválido se mantiene el acento anterior
-function leerAcento() {
-  const campoHex = document.getElementById('hexAcento');
-  const azar = document.getElementById('acentoAzar');
-  CONFIG.acentoAlAzar = azar.checked;
-  campoHex.disabled = CONFIG.acentoAlAzar;
-  campoHex.closest('label').hidden = CONFIG.acentoAlAzar;
-  azar.closest('label').style.opacity = CONFIG.acentoAlAzar ? '' : 0.5;
-  const hex = campoHex.value.trim();
-  if (esHex(hex)) CONFIG.colorAcento = hex;
-}
-
-// el color de acento aparece solo si el modo activo tiene acento,
-// abajo de "acento" en aleatorio y abajo de "a" en custom
-function mostrarAcento() {
-  const custom = !document.getElementById('sCustom').hidden;
-  const conAcento = custom ? valor('eA') > 0 : document.getElementById('aAcento').checked;
-  const bloque = document.getElementById('bloqueAcento');
-  document.getElementById(custom ? 'eA' : 'aAcento').closest('label').after(bloque);
-  bloque.hidden = !conAcento;
-}
-
-function valor(id) {
-  return parseInt(document.getElementById(id).value, 10);
-}
-
-// grosor es general: vale para aleatorio y custom
-function leerGrosor() {
-  CONFIG.grosorHilo = max(1, valor('grosor') || 1);
-  document.getElementById('grosor').value = CONFIG.grosorHilo;
-  calcularCantHilos();
-}
-
-function generarAleatorio() {
-  leerGrosor();
-  CONFIG.acento = document.getElementById('aAcento').checked;
-  CONFIG.nColores = constrain(valor('aColores') || 2, 2, CONFIG.paletaColores.length);
-  CONFIG.nMin = max(3, valor('aMin') || 3);
-  CONFIG.nMax = max(CONFIG.nMin, valor('aMax') || CONFIG.nMin);
-  inicializarPatron();
-}
-
-function generarExacto() {
-  leerGrosor();
-  const n = max(2, valor('eN') || 2);
-  const k = constrain(valor('eK') || 1, 1, n - 1);   // 1 a n - 1
-  const a = constrain(valor('eA') || 0, 0, k - 1);   // 0 = sin acento
-  document.getElementById('eN').value = n;
-  document.getElementById('eK').value = k;
-  document.getElementById('eA').value = a;
-  CONFIG.acento = a > 0;
-  CONFIG.nColores = constrain(valor('eColores') || 2, 2, CONFIG.paletaColores.length);
-  patronExacto(k, n, a);
-}
-
-// R equivale a tocar Generar en la sección que está visible
-function generar() {
-  if (document.getElementById('sCustom').hidden) generarAleatorio();
-  else generarExacto();
-}
-
-// activa un botón del toggle y muestra solo la sección de ese modo
-function mostrarSeccion(m) {
-  document.querySelectorAll('#modo button').forEach(b => b.classList.toggle('activo', b.dataset.modo === m));
-  document.getElementById('sAleatorio').hidden = m !== 'aleatorio';
-  document.getElementById('sCustom').hidden = m !== 'custom';
-  mostrarAcento();
-}
-
-// la paleta inicial sale de CONFIG, los cambios se aplican al generar
-// primero todos los valores, después pintar (cada oninput relee la paleta entera)
-const etiquetasPaleta = document.querySelectorAll('#paleta label');
-etiquetasPaleta.forEach((label, i) => label.querySelector('input').value = CONFIG.paletaColores[i] || '');
-etiquetasPaleta.forEach(label => {
-  const campoHex = label.querySelector('input');
-  conectarColor(campoHex, label.querySelector('.muestra'), leerPaleta);
-  campoHex.oninput();
-});
-
-// acento: mismo par hex + cuadradito, más al azar
-const campoAcento = document.getElementById('hexAcento');
-campoAcento.value = CONFIG.colorAcento;
-conectarColor(campoAcento, campoAcento.nextElementSibling, leerAcento);
-campoAcento.oninput();
-document.getElementById('acentoAzar').onchange = leerAcento;
-document.getElementById('aAcento').onchange = mostrarAcento;
-document.getElementById('eA').oninput = mostrarAcento;
- 
-// botones − y + al lado de cada número, avisan el cambio igual que si se escribiera
-document.querySelectorAll('input[type=number]').forEach(input => {
-  input.closest('label').htmlFor = input.id;   // el texto del label apunta al número, no al botón −
-  const caja = document.createElement('span');
-  caja.className = 'numero';
-  input.replaceWith(caja);
-  [['−', 'restar', -1], ['+', 'sumar', 1]].forEach(([texto, nombre, paso]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = texto;
-    b.setAttribute('aria-label', nombre);
-    b.onclick = () => {
-      paso < 0 ? input.stepDown() : input.stepUp();
-      input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new Event('change'));
-    };
-    caja.append(b);
-  });
-  caja.insertBefore(input, caja.lastChild);
-});
-document.querySelectorAll('#modo button').forEach(b => b.onclick = () => mostrarSeccion(b.dataset.modo));
-// botón i: abre / cierra la info sobre el canvas, dibujada con el patrón actual
-document.getElementById('bInfo').onclick = () => {
-  document.body.classList.toggle('info');
-  abrirPanel(false);
-  actualizarInfo();
-};
-document.getElementById('bPanel').onclick = () => abrirPanel(!document.body.classList.contains('ajustes'));
-// en celular arranca con hilos más finos
-if (MOVIL.matches) CONFIG.grosorHilo = CONFIG.grosorHiloMovil;
-document.getElementById('grosor').value = CONFIG.grosorHilo;
-// cambiar el grosor vuelve a tejer el mismo patrón
-document.getElementById('grosor').onchange = () => { leerGrosor(); background(CONFIG.colorFondo); tejer(); };
-// generar pliega el panel en celular, para ver el tejido
-document.getElementById('bAleatorio').onclick = () => { generarAleatorio(); abrirPanel(false); };
-document.getElementById('bExacto').onclick = () => { generarExacto(); abrirPanel(false); };
-document.getElementById('bTile').onclick = guardarTile;
-document.getElementById('bCompleto').onclick = guardarCompleto;
 
 function keyPressed() {
   if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -1162,6 +1152,12 @@ function keyPressed() {
   if (tecla === 'g') guardarCompleto();
   if (tecla === 't') guardarTile();
 }
+
+// en celular arranca con hilos más finos
+if (MOVIL.matches) CONFIG.grosorHilo = CONFIG.grosorHiloMovil;
+pintarPaleta();
+pintarRango();
+pintarZoom();
 </script>
 </body>
 </html>

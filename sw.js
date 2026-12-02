@@ -1,9 +1,10 @@
 // service worker: guarda la herramienta para usarla sin conexión.
-// al cambiar index.html o p5.min.js, subir la versión para que se actualice el caché.
-const VERSION = 'telar-v1';
+// al cambiar index.html, parametrico.html o p5.min.js, subir la versión para que se actualice el caché.
+const VERSION = 'telar-v2';
 const ARCHIVOS = [
   './',
   'index.html',
+  'parametrico.html',
   'p5.min.js',
   'manifest.json',
   'img/icono-180.png',
