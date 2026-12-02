@@ -109,7 +109,7 @@
     #info h2 b { font-size: 18px; font-weight: normal; margin-right: 8px; }
     #info .paso {
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 260px minmax(0, 1fr);
       gap: 40px;
       padding: 24px 0;
       border-bottom: 1px solid var(--foreground);
@@ -119,7 +119,14 @@
     #info .nota, #info .rotulo { opacity: 0.6; }
     #info .rotulo { font-size: 10px; text-transform: uppercase; margin-bottom: 6px; }
     #info .dibujo { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-    #info .tira { flex: 1; min-width: 300px; row-gap: 8px; align-items: center; justify-items: center; margin: 0; }
+    /* las tiras 02 y 03 siguen a la derecha repitiendo la secuencia, atenuada (.eco), hasta donde entra */
+    #info .tira { flex: 1; min-width: 300px; overflow: hidden; row-gap: 8px; align-items: center; justify-items: center; margin: 0; }
+    #info .eco { opacity: 0.35; }
+    /* cada vuelta de la secuencia entre corchetes, con aire entre una y otra */
+    #info .tira .celda { width: 100%; display: flex; justify-content: center; align-items: center; }
+    #info .paren { align-self: stretch; justify-self: stretch; border: 1px solid var(--foreground); }
+    #info .paren.abre { border-right: none; margin: 0 3px 0 4px; }
+    #info .paren.cierra { border-left: none; margin: 0 4px 0 3px; }
     #info .tira .rotulo { justify-self: end; margin: 0; padding-right: 10px; white-space: nowrap; }
     #info .tira .hilo { width: 100%; height: 80px; margin: 0; }
     #info .tira .circ { width: min(60%, 12px); }
@@ -200,7 +207,40 @@
     /* cuadradito al lado de cada hex: abre el selector de color */
     label .muestra { width: 16px; height: 16px; cursor: pointer; }
     input:disabled, input:disabled + .muestra { opacity: 0.4; cursor: default; }
-    #bloqueAcento label > span { display: flex; align-items: center; gap: 8px; }
+    #bloqueAcento label > span:not(.toggle) { display: flex; align-items: center; gap: 8px; }
+    /* toggle sí / no: el checkbox queda invisible y el span de al lado lo dibuja */
+    input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; }
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 18px;
+      border: 1px solid var(--foreground);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .toggle::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--foreground);
+    }
+    .toggle::after {
+      content: 'no';
+      position: absolute;
+      top: 0;
+      right: 6px;
+      font-size: 10px;
+      line-height: 18px;
+      text-transform: uppercase;
+    }
+    input:checked + .toggle { background: var(--foreground); }
+    input:checked + .toggle::before { left: auto; right: 2px; background: var(--background); }
+    input:checked + .toggle::after { content: 'sí'; right: auto; left: 7px; color: var(--background); }
+    input:focus-visible + .toggle { outline: 1px solid var(--foreground); outline-offset: 2px; }
     /* selector de color propio: cuadro saturación/brillo, barra de tono y gotero */
     #selector {
       position: absolute;
@@ -275,11 +315,11 @@
     <label>cant. colores <input id="aColores" type="number" min="2" max="8" value="3"></label>
     <label>pasos mín <input id="aMin" type="number" min="3" value="3"></label>
     <label>pasos máx <input id="aMax" type="number" min="2" value="29"></label>
-    <label>usar acento <input id="aAcento" type="checkbox"></label>
+    <label>usar acento <input id="aAcento" type="checkbox"><span class="toggle"></span></label>
     <!-- solo visible con acento. se mueve abajo de "usar acento" (aleatorio) o de "acentos" (custom)
          sin "color aleatorio" el texto queda difuminado y abajo aparece el color para cargar -->
     <div id="bloqueAcento" hidden>
-      <label>⌙ color aleatorio <input id="acentoAzar" type="checkbox" checked></label>
+      <label>⌙ color aleatorio <input id="acentoAzar" type="checkbox" checked><span class="toggle"></span></label>
       <label>⌙ color <span><input id="hexAcento" placeholder="#ffffff"><span class="muestra"></span></span></label>
     </div>
     <button id="bAleatorio">Generar (r)</button>
@@ -307,13 +347,14 @@
     <p>Telar euclidiano es un instrumento digital que convierte ritmos en tejidos de píxeles. Así se arma el patrón que está en pantalla:</p>
     <div id="infoPasos"></div>
     <div id="infoUso">
-      <p>En aleatorio se eligen los rangos y el sistema sortea el resto. En custom se definen los pasos, los pulsos y los acentos.</p>
+      <p>En modo ALEATORIO se eligen los rangos y el sistema sortea el resto. En modo CUSTOM se definen los pasos, los pulsos y los acentos.</p>
       <p>Abajo en el panel queda la secuencia del patrón, y cada patrón se puede guardar como imagen o como mosaico.</p>
     </div>
     <footer>
       hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF<br/>
       <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a> ·
       <a href="https://github.com/martucol/telar-euclidiano">código</a>
+      <p style="margin-top: 14px">Telar euclidiano se basa en el secuenciador euclidiano de <a href="https://ezequielabregu.github.io/code-that-sounds-es/chapters/sequencing.es.html" target="_blank">Code that sounds</a>.</p>
     </footer>
   </div>
 </main>
@@ -593,13 +634,40 @@ function actualizarInfo() {
   if (!document.body.classList.contains('info')) return;
   const { n, k, a, secuencia } = patron;
   const pasos = [...Array(n).keys()];
-  const tira = filas => `<div class="tira" style="grid-template-columns: auto repeat(${n}, minmax(0, 1fr)); max-width: ${90 + n * 44}px; column-gap: ${n > 30 ? 1 : 6}px">` +
+  // columnas de ancho fijo: más angostas con muchos pasos
+  const anchoColumna = n <= 16 ? 30 : n <= 32 ? 16 : 8;
+  const separacion = n > 30 ? 1 : 6;
+  const tira = filas => `<div class="tira" style="grid-template-columns: auto repeat(${n}, ${anchoColumna}px); column-gap: ${separacion}px">` +
     filas.map(([titulo, celdas]) => `<div class="rotulo">${titulo}</div>` + celdas.join('')).join('') + '</div>';
+  // tira con la secuencia repetida: cada vuelta de n columnas entre corchetes
+  const tiraVueltas = (filas, cols) => {
+    const vueltas = ceil(cols / n);
+    let plantilla = 'auto';
+    for (let v = 0; v < vueltas; v++) plantilla += ` 12px repeat(${n}, ${anchoColumna}px) 12px`;
+    let celdas = '';
+    filas.forEach(([titulo, fila], f) => {
+      celdas += `<div class="rotulo" style="grid-area: ${f + 1} / 1">${titulo}</div>`;
+      fila.forEach((c, i) => {
+        const col = 2 + floor(i / n) * (n + 2) + 1 + i % n;
+        celdas += `<div class="celda" style="grid-area: ${f + 1} / ${col}">${c}</div>`;
+      });
+    });
+    for (let v = 0; v < vueltas; v++) {
+      const inicio = 2 + v * (n + 2);
+      const clase = v ? ' eco' : '';
+      celdas += `<span class="paren abre${clase}" style="grid-row: 1 / span ${filas.length}; grid-column: ${inicio}"></span>`;
+      celdas += `<span class="paren cierra${clase}" style="grid-row: 1 / span ${filas.length}; grid-column: ${inicio + n + 1}"></span>`;
+    }
+    return `<div class="tira" style="grid-template-columns: ${plantilla}; column-gap: ${separacion}px">${celdas}</div>`;
+  };
+  // hilos para llenar el ancho: después de la primera vuelta (i >= n) van atenuados y se cortan en el borde
+  const cantHilos = max(n, ceil(1100 / (anchoColumna + separacion)));
+  const eco = (html, i) => i >= n ? html.replace('class="', 'class="eco ') : html;
+  const repetida = celdaDe => [...Array(cantHilos).keys()].map(i => eco(celdaDe(secuencia[i % n]), i));
+  const hilosEco = colores => colores.map((c, i) => eco(hiloHTML(c), i));
   const franjas = (colores, clase = '', estilo = '') => `<div class="franjas ${clase}" style="${estilo}">${colores.map(c => `<span style="background:${c}"></span>`).join('')}</div>`;
   const conRotulo = (rotulo, html, estilo = '') => `<div style="${estilo}"><div class="rotulo">${rotulo}</div>${html}</div>`;
   const paso = (numero, titulo, texto, dibujo) => `<section class="paso"><div><h2><b>${numero}</b>${titulo}</h2>${texto}</div><div class="dibujo">${dibujo}</div></section>`;
-  // franjas: al menos 3 vueltas de la secuencia, hasta 120 hilos
-  const cantFranjas = per => min(max(per, 3 * n), 120);
   const lleno = circuloHTML(1), vacio = circuloHTML(0), grande = circuloHTML(2);
 
   let html = paso('01', 'La secuencia rítmica',
@@ -611,30 +679,28 @@ function actualizarInfo() {
       [`E(${k},${n})`, secuencia.map(p => circuloHTML(p ? 1 : 0))],
     ]));
 
-  const cantBase = cantFranjas(n * coloresBase.length / mcd(k, coloresBase.length));
   html += paso('02', 'Del ritmo al color',
     `<p>Cada pulso ${lleno} es un hilo que pasa al color siguiente de la paleta.</p>
      <p>Cada paso vacío ${vacio} mantiene el color del hilo anterior.</p>
      <p class="nota">la secuencia se repite a lo largo de los hilos.</p>`,
-    tira([
-      [`E(${k},${n})`, secuencia.map(p => circuloHTML(p ? 1 : 0))],
-      ['hilos', coloresSinAcento(n).map(hiloHTML)],
-    ]) + franjas(coloresSinAcento(cantBase), '', 'flex: 1; min-width: 200px'));
+    tiraVueltas([
+      [`E(${k},${n})`, repetida(p => circuloHTML(p ? 1 : 0))],
+      ['hilos', hilosEco(coloresSinAcento(cantHilos))],
+    ], cantHilos));
 
   if (a) {
     const secuenciaA = secuenciaEuclides(a, k);
     let indiceK = 0;
-    const filaA = secuencia.map(p => p ? circuloHTML(secuenciaA[indiceK++] ? 2 : 1) : '<div></div>');
-    const cantAcento = cantFranjas(periodo());
+    const filaA = repetida(p => p ? circuloHTML(secuenciaA[indiceK++ % k] ? 2 : 1) : '<div></div>');
     html += paso('03', 'Acento',
       `<p><b>E(${a},${k})</b> = <b>${a} acentos</b> distribuidos en los <b>${k} pulsos</b>.</p>
        <p>Los pulsos con acento ${grande} toman el color de acento; los demás ${lleno} siguen la paleta base.</p>`,
-      tira([
-        [`E(${k},${n})`, secuencia.map(p => circuloHTML(p ? 1 : 0))],
+      tiraVueltas([
+        [`E(${k},${n})`, repetida(p => circuloHTML(p ? 1 : 0))],
         [`E(${a},${k})`, filaA],
-        ['secuencia', secuencia.map(circuloHTML)],
-        ['hilos', calcularSecuenciaColores(n).map(hiloHTML)],
-      ]) + franjas(calcularSecuenciaColores(cantAcento), '', 'flex: 1; min-width: 200px'));
+        ['secuencia', repetida(circuloHTML)],
+        ['hilos', hilosEco(calcularSecuenciaColores(cantHilos))],
+      ], cantHilos));
   } else {
     html += paso('03', 'Acento',
       `<p class="nota">este patrón no tiene acento.</p>`,
@@ -650,7 +716,7 @@ function actualizarInfo() {
     conRotulo('urdimbre', franjas(hilos, '', lado)) + '<span>+</span>' +
     conRotulo('trama', franjas(hilos, 'trama', lado)) + '<span>=</span>' +
     conRotulo('cruces', crucesSVG(8, 8, 160, 160)) +
-    conRotulo('cruces', crucesSVG(min(periodo(), 48), 12, '100%'), `flex-basis: 100%; max-width: ${min(periodo(), 48) * 22}px`));
+    conRotulo('tejido', crucesSVG(48, 12, '100%'), 'flex-basis: 100%'));   // todo el ancho: 48 hilos × 12
 
   document.getElementById('infoPasos').innerHTML = html;
 }

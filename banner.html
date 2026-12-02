@@ -44,7 +44,7 @@
     /* cada paso: número y texto a la izquierda, ilustración a la derecha */
     .paso {
       display: grid;
-      grid-template-columns: 70mm 1fr;
+      grid-template-columns: 70mm minmax(0, 1fr);
       column-gap: 8mm;
       padding: 6mm 0;
       border-bottom: 1px solid var(--foreground);
@@ -81,6 +81,14 @@
     svg { display: block; shape-rendering: crispEdges; }
     #circulo { shape-rendering: auto; }
     .signo { font-size: 18pt; }
+    /* la tira sigue a la derecha repitiendo la secuencia, atenuada, hasta donde termina la hoja */
+    .continua { flex: 1; min-width: 0; overflow: hidden; }
+    .eco { opacity: 0.35; }
+    /* cada vuelta de la secuencia entre corchetes, con aire entre una y otra */
+    .tira .celda { width: 100%; display: flex; justify-content: center; align-items: center; }
+    .paren { align-self: stretch; justify-self: stretch; border: 1px solid var(--foreground); }
+    .paren.abre { border-right: none; margin: 0 1mm 0 1.2mm; }
+    .paren.cierra { border-left: none; margin: 0 1.2mm 0 1mm; }
 
     #resultado { flex: 1; display: flex; flex-direction: column; padding-top: 7mm; min-height: 0; }
     /* dos mitades: a la izquierda los cruces con hilos grandes, a la derecha el tejido en píxeles */
@@ -131,11 +139,7 @@
       <p class="nota">la secuencia se repite a lo largo de los hilos.</p>
     </div>
     <div class="dibujo">
-      <div id="tiraBase"></div>
-      <div class="signo">→</div>
-      <div style="flex: 1">
-        <div class="franjas" id="franjasBase"></div>
-      </div>
+      <div id="tiraBase" class="continua"></div>
     </div>
   </section>
 
@@ -146,11 +150,7 @@
       <p>Los pulsos con acento <span class="circ lleno grande"></span> toman el color de acento; los demás <span class="circ lleno"></span> siguen la paleta base.</p>
     </div>
     <div class="dibujo">
-      <div id="tiraAcento"></div>
-      <div class="signo">→</div>
-      <div style="flex: 1">
-        <div class="franjas" id="franjasAcento"></div>
-      </div>
+      <div id="tiraAcento" class="continua"></div>
     </div>
   </section>
 
@@ -199,7 +199,7 @@ const CONFIG = {
   a: 2,
   coloresBase: ['#b1d1f5', '#8a5a2b', '#d8f707'],   // el primer pulso usa coloresBase[1]
   colorAcento: '#efa5e4',
-  hilosFranjas: 36,     // una vuelta de color: n * coloresBase.length / mcd(k - a, coloresBase.length)
+  hilosTira: 36,        // hilos en las tiras 02 y 03: los que pasan de n van atenuados y se cortan en el borde
   hilosTafetan: 18,     // hilos por lado en urdimbre / trama / tejido chico del paso 04
   hilosCruces: 6,       // hilos por lado en el detalle de cruces
   colsCrucesResultado: 24, // hilos de ancho de los cruces grandes: dos vueltas de la secuencia
@@ -265,11 +265,38 @@ function colores(p, cant) {
   return calcularSecuenciaColores(cant);
 }
 
-// tira: filas de celdas alineadas a las n columnas, con un título a la izquierda
-function tira(filas, anchoColumna = '7mm') {
+// tira: filas de celdas alineadas en columnas, con un título a la izquierda
+function tira(filas, cols = n, anchoColumna = '7mm') {
   const html = filas.map(([titulo, celdas]) => `<span class="tit">${titulo}</span>` + celdas.join('')).join('');
-  return `<div class="tira" style="grid-template-columns: auto repeat(${n}, ${anchoColumna})">${html}</div>`;
+  return `<div class="tira" style="grid-template-columns: auto repeat(${cols}, ${anchoColumna})">${html}</div>`;
 }
+// tira con la secuencia repetida: cada vuelta de n columnas entre corchetes
+// filas: [título, celdas de cols columnas]
+function tiraVueltas(filas, cols) {
+  const vueltas = Math.ceil(cols / n);
+  const cantFilas = filas.length;
+  let plantilla = 'auto';
+  for (let v = 0; v < vueltas; v++) plantilla += ` 3mm repeat(${n}, 7mm) 3mm`;
+  let html = '';
+  filas.forEach(([titulo, celdas], fila) => {
+    html += `<span class="tit" style="grid-area: ${fila + 1} / 1">${titulo}</span>`;
+    celdas.forEach((c, i) => {
+      const col = 2 + Math.floor(i / n) * (n + 2) + 1 + i % n;
+      html += `<div class="celda" style="grid-area: ${fila + 1} / ${col}">${c}</div>`;
+    });
+  });
+  for (let v = 0; v < vueltas; v++) {
+    const inicio = 2 + v * (n + 2);
+    const clase = v ? ' eco' : '';
+    html += `<span class="paren abre${clase}" style="grid-row: 1 / span ${cantFilas}; grid-column: ${inicio}"></span>`;
+    html += `<span class="paren cierra${clase}" style="grid-row: 1 / span ${cantFilas}; grid-column: ${inicio + n + 1}"></span>`;
+  }
+  return `<div class="tira" style="grid-template-columns: ${plantilla}">${html}</div>`;
+}
+// después de la primera vuelta (i >= n) la celda va atenuada
+const eco = (html, i) => i >= n ? html.replace('class="', 'class="eco ') : html;
+// celdas de una fila que repite la secuencia en hilosTira columnas
+const repetida = (secuencia, celdaDe) => [...Array(CONFIG.hilosTira).keys()].map(i => eco(celdaDe(secuencia[i % n]), i));
 const celda = (texto, clase = 'num') => `<span class="${clase}">${texto}</span>`;
 const hilo = color => `<span class="hilo" style="background:${color}"></span>`;
 // paso de la secuencia como círculo: 0 vacío · 1 lleno · 2 (acento) lleno y grande
@@ -303,29 +330,27 @@ function dibujarTablaSecuencia() {
   ]);
 }
 
-// 02 · E(k,n) sin acento: un círculo y un hilo de color por paso, y franjas
+// 02 · E(k,n) sin acento: un círculo y un hilo de color por paso, y la secuencia que sigue atenuada
 function dibujarBase() {
-  const c = colores(patronBase, n);
-  document.getElementById('tiraBase').innerHTML = tira([
-    [`E(${k},${n})`, patronBase.secuencia.map(circulo)],
-    ['hilos', c.map(hilo)],
-  ]) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">paleta base</em>${coloresBase.map(col => `<i style="background:${col}"></i>`).join('')}</div>`;
-  document.getElementById('franjasBase').innerHTML = colores(patronBase, CONFIG.hilosFranjas).map(col => `<span style="background:${col}"></span>`).join('');
+  const c = colores(patronBase, CONFIG.hilosTira);
+  document.getElementById('tiraBase').innerHTML = tiraVueltas([
+    [`E(${k},${n})`, repetida(patronBase.secuencia, circulo)],
+    ['hilos', c.map((col, i) => eco(hilo(col), i))],
+  ], CONFIG.hilosTira) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">paleta base</em>${coloresBase.map(col => `<i style="background:${col}"></i>`).join('')}</div>`;
 }
 
-// 03 · E(a,k) sobre los pulsos, secuencia con 2 y hilos resultantes
+// 03 · E(a,k) sobre los pulsos, secuencia con 2 y hilos resultantes, y la secuencia que sigue atenuada
 function dibujarAcento() {
   const secuenciaA = secuenciaEuclides(a, k);
   let indiceK = 0;
-  const filaA = patronBase.secuencia.map(p => p ? circulo(secuenciaA[indiceK++] ? 2 : 1) : celda(''));
-  const c = colores(patronAcento, n);
-  document.getElementById('tiraAcento').innerHTML = tira([
-    [`E(${k},${n})`, patronBase.secuencia.map(circulo)],
+  const filaA = repetida(patronBase.secuencia, p => p ? circulo(secuenciaA[indiceK++ % k] ? 2 : 1) : celda(''));
+  const c = colores(patronAcento, CONFIG.hilosTira);
+  document.getElementById('tiraAcento').innerHTML = tiraVueltas([
+    [`E(${k},${n})`, repetida(patronBase.secuencia, circulo)],
     [`E(${a},${k})`, filaA],
-    ['secuencia', patronAcento.secuencia.map(circulo)],
-    ['hilos', c.map(hilo)],
-  ]) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">acento</em><i style="background:${colorAcento}"></i></div>`;
-  document.getElementById('franjasAcento').innerHTML = colores(patronAcento, CONFIG.hilosFranjas).map(col => `<span style="background:${col}"></span>`).join('');
+    ['secuencia', repetida(patronAcento.secuencia, circulo)],
+    ['hilos', c.map((col, i) => eco(hilo(col), i))],
+  ], CONFIG.hilosTira) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">acento</em><i style="background:${colorAcento}"></i></div>`;
 }
 
 // tejido en píxeles, tafetán
