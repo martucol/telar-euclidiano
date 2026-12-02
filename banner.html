@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telar euclidiano · banner</title>
+  <style>
+    /* A3 vertical, para imprimir a PDF desde el navegador (márgenes: ninguno) */
+    @page { size: 297mm 420mm; margin: 0; }
+    * { box-sizing: border-box; }
+    html { background: #ccc; }
+    body {
+      --foreground: #585050;
+      --background: #efe6d2;
+      margin: 0;
+      color: var(--foreground);
+      font: 10pt monospace;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    #hoja {
+      width: 297mm;
+      height: 420mm;
+      margin: 0 auto;
+      padding: 16mm 18mm 12mm;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--background);
+    }
+    @media print { html { background: none; } }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 6mm;
+      border-bottom: 1px solid var(--foreground);
+    }
+    h1 { font-size: 50pt; font-weight: bold; margin: 0; text-transform: uppercase; letter-spacing: 0em; line-height: 0.9; }
+    header p { margin: 3mm 0 0; font-size: 12pt; }
+    #qr { display: block; width: 26mm; height: 26mm; }
+
+    /* cada paso: número y texto a la izquierda, ilustración a la derecha */
+    .paso {
+      display: grid;
+      grid-template-columns: 70mm 1fr;
+      column-gap: 8mm;
+      padding: 6mm 0;
+      border-bottom: 1px solid var(--foreground);
+    }
+    .paso .numero { font-size: 20pt; margin-right: 3mm; }
+    h2 { display: flex; align-items: baseline; font-size: 12pt; font-weight: normal; margin: 0 0 4mm; text-transform: uppercase; }
+    .paso p { margin: 0 0 2.5mm; line-height: 1.45; }
+    .nota { opacity: 0.6; }
+    code { font: inherit; white-space: nowrap; padding: 0.3mm 1.2mm; border: 1px solid var(--foreground); }
+    .dibujo { display: flex; align-items: center; gap: 9mm; }
+    .rotulo { font-size: 8pt; text-transform: uppercase; opacity: 0.6; margin-bottom: 2mm; }
+
+    /* tira: una columna por paso de la secuencia, como la receta del panel */
+    .tira { display: grid; column-gap: 1.6mm; row-gap: 1.6mm; align-items: center; justify-items: center; }
+    .tira .tit { justify-self: end; padding-right: 2mm; font-size: 8pt; opacity: 0.6; white-space: nowrap; }
+    .tira .num { font-size: 10pt; }
+    .tira .chico { font-size: 8pt; opacity: 0.6; }
+    .tira .hilo { width: 100%; height: 20mm; }
+    /* ● pulso · ○ paso vacío · ● grande acento, en las tiras y en el texto */
+    .circ { display: inline-block; width: 3mm; height: 3mm; border-radius: 50%; border: 1px solid var(--foreground); vertical-align: -0.4mm; }
+    .circ.lleno { background: var(--foreground); }
+    .circ.grande { width: 5mm; height: 5mm; vertical-align: -1.2mm; }
+    .tira .fila { height: 5mm; display: flex; align-items: center; }
+    .tira .acento { width: 3mm; height: 3mm; }
+
+    /* franjas: un hilo por span, con 1px de aire entre hilo e hilo */
+    .franjas { display: flex; gap: 1px; height: 20mm; }
+    .franjas.trama { flex-direction: column; }
+    .franjas span { flex: 1; }
+    .paleta { display: flex; gap: 1.5mm; align-items: center; }
+    .paleta .rotulo { margin: 0 2mm 0 0; font-style: normal; }
+    .paleta i { width: 5mm; height: 5mm; border: 1px solid var(--foreground); }
+
+    svg { display: block; shape-rendering: crispEdges; }
+    #circulo { shape-rendering: auto; }
+    .signo { font-size: 18pt; }
+
+    #resultado { flex: 1; display: flex; flex-direction: column; padding-top: 7mm; min-height: 0; }
+    /* dos mitades: a la izquierda los cruces con hilos grandes, a la derecha el tejido en píxeles */
+    #resultado { flex-direction: row; gap: 8mm; }
+    #resultado > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #resultado .rotulo { display: flex; justify-content: space-between; }
+    #crucesGrandes, #tejido { flex: 1; min-height: 0; }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 4mm;
+      font-size: 8pt;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+<div id="hoja">
+
+  <header>
+    <div>
+      <h1>Telar euclidiano</h1>
+      <p>ritmos euclidianos → tejidos de píxeles</p>
+    </div>
+    <!-- QR a la herramienta online (https://martucol.github.io/telar-euclidiano/), generado una vez, fijo -->
+    <svg id="qr" viewBox="0 0 33 33"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM13 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM23 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM17 1h1v1h-1zM22 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM23 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM32 9h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM15 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM30 11h1v1h-1zM31 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM0 13h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM20 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM26 13h1v1h-1zM29 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM3 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM32 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM30 17h1v1h-1zM32 17h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM5 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM23 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM30 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM12 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM0 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM31 24h1v1h-1zM32 24h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM12 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM0 26h1v1h-1zM1 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM11 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM16 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM31 27h1v1h-1zM0 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM11 28h1v1h-1zM18 28h1v1h-1zM21 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM0 29h1v1h-1zM2 29h1v1h-1zM3 29h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM16 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM28 29h1v1h-1zM30 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM11 30h1v1h-1zM12 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM22 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM29 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM16 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM21 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM30 31h1v1h-1zM0 32h1v1h-1zM1 32h1v1h-1zM2 32h1v1h-1zM3 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM17 32h1v1h-1zM19 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM27 32h1v1h-1zM31 32h1v1h-1z" fill="#585050" /></svg>
+  </header>
+
+  <section class="paso">
+    <div>
+      <h2><span class="numero">01</span>La secuencia rítmica</h2>
+      <p><b>E(6,9)</b> = <b>6 pulsos</b> distribuidos en <b>9 pasos</b>.</p>
+      <p><span class="circ lleno"></span> pulso &nbsp; <span class="circ"></span> paso vacío</p>
+      <p class="nota">en el círculo, los pulsos (●) quedan repartidos lo más parejo posible.</p>
+    </div>
+    <div class="dibujo">
+      <svg id="circulo" width="44mm" height="44mm" viewBox="-60 -60 120 120"></svg>
+      <div id="tablaSecuencia"></div>
+    </div>
+  </section>
+
+  <section class="paso">
+    <div>
+      <h2><span class="numero">02</span>Del ritmo al color</h2>
+      <p>Cada pulso <span class="circ lleno"></span> es un hilo que pasa al color siguiente de la paleta.</p>
+      <p>Cada paso vacío <span class="circ"></span> mantiene el color del hilo anterior.</p>
+      <p class="nota">al repetir la secuencia, los hilos forman franjas.</p>
+    </div>
+    <div class="dibujo">
+      <div id="tiraBase"></div>
+      <div class="signo">→</div>
+      <div style="flex: 1">
+        <div class="rotulo">27 hilos</div>
+        <div class="franjas" id="franjasBase"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="paso">
+    <div>
+      <h2><span class="numero">03</span>Acento</h2>
+      <p><b>E(4,6)</b> = <b>4 acentos</b> distribuidos en los <b>6 pulsos</b>.</p>
+      <p>Los pulsos con acento <span class="circ lleno grande"></span> toman el color de acento; los demás <span class="circ lleno"></span> siguen la paleta base.</p>
+    </div>
+    <div class="dibujo">
+      <div id="tiraAcento"></div>
+      <div class="signo">→</div>
+      <div style="flex: 1">
+        <div class="rotulo">27 hilos</div>
+        <div class="franjas" id="franjasAcento"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="paso">
+    <div>
+      <h2><span class="numero">04</span>Tafetán</h2>
+      <p>La misma secuencia va en la <b>urdimbre</b> (hilos verticales) y en la <b>trama</b> (horizontales).</p>
+      <p>En cada cruce se alterna qué hilo queda adelante.</p>
+    </div>
+    <div class="dibujo">
+      <div><div class="rotulo">urdimbre</div><div id="soloUrdimbre"></div></div>
+      <div class="signo">+</div>
+      <div><div class="rotulo">trama</div><div id="soloTrama"></div></div>
+      <div class="signo">=</div>
+      <div><div class="rotulo">cruces</div><div id="cruces"></div></div>
+    </div>
+  </section>
+
+  <section id="resultado">
+    <div>
+      <div class="rotulo"><span>cruces</span><span id="medidaCruces"></span></div>
+      <div id="crucesGrandes"></div>
+    </div>
+    <div>
+      <div class="rotulo"><span>tejido · E(6,9) · E(4,6)</span><span id="medida"></span></div>
+      <div id="tejido"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>María Martina Colmenero · Laboratorio de Creación Algorítmica 2026 · UNTREF</span>
+    <span>martucol.github.io/telar-euclidiano</span>
+  </footer>
+
+</div>
+
+<script>
+// =====================================================
+// TELAR EUCLIDIANO · banner explicativo (A3)
+// mismas funciones que index.html: secuenciaEuclides, agregarAcento, calcularSecuenciaColores
+// =====================================================
+
+const CONFIG = {
+  k: 6,
+  n: 9,
+  a: 4,
+  coloresBase: ['#b1d1f5', '#efa5e4', '#8a5a2b'],
+  colorAcento: '#d8f707',
+  hilosTafetan: 18,     // hilos por lado en urdimbre / trama / tejido chico del paso 04
+  hilosCruces: 6,       // hilos por lado en el detalle de cruces
+  colsCrucesResultado: 27, // hilos de ancho de los cruces grandes: una vuelta de color
+  filasResultado: 54,   // hilos de alto del tejido final: el tile, mcm(período 27, 2)
+};
+
+let patron;             // { n, k, a, secuencia }
+let coloresBase = CONFIG.coloresBase;
+let colorAcento = CONFIG.colorAcento;
+
+// ---------- ALGORITMO (igual que index.html) ----------
+function crearPatron(k, n, a) {
+  const secuenciaInicial = secuenciaEuclides(k, n);
+  const secuencia = agregarAcento(secuenciaInicial, k, a);
+  return { n, k, a, secuencia };
+}
+
+function secuenciaEuclides(k, n) {
+  const resultado = [];
+  for (let i = 0; i < n; i++) resultado.push((i * k) % n < k ? 1 : 0);
+  return resultado;
+}
+
+function agregarAcento(secuenciaPrincipal, k, a) {
+  const secuenciaAcento = secuenciaEuclides(a, k);
+  let indiceK = 0;
+  for (let i = 0; i < secuenciaPrincipal.length; i++) {
+    if (secuenciaPrincipal[i] === 1) {
+      if (secuenciaAcento[indiceK] === 1) secuenciaPrincipal[i] = 2;
+      indiceK++;
+    }
+  }
+  return secuenciaPrincipal;
+}
+
+function calcularSecuenciaColores(cantTotalPasos) {
+  const secuenciaColores = [];
+  let indiceColorBase = 0;
+  let colorActual;
+  let indice = 0;
+  while (indice < cantTotalPasos) {
+    const paso = patron.secuencia[indice % patron.n];
+    if (paso === 1) {
+      indiceColorBase = (indiceColorBase + 1) % coloresBase.length;
+      colorActual = coloresBase[indiceColorBase];
+    }
+    if (paso === 2) {
+      colorActual = colorAcento;
+    }
+    secuenciaColores[indice] = colorActual;
+    indice++;
+  }
+  return secuenciaColores;
+}
+
+// ---------- DIBUJO ----------
+const { k, n, a } = CONFIG;
+const patronBase = crearPatron(k, n, 0);      // sin acento: E(a,k) = E(0,k) todo 0
+const patronAcento = crearPatron(k, n, a);
+
+function colores(p, cant) {
+  patron = p;
+  return calcularSecuenciaColores(cant);
+}
+
+// tira: filas de celdas alineadas a las n columnas, con un título a la izquierda
+function tira(filas, anchoColumna = '9mm') {
+  const html = filas.map(([titulo, celdas]) => `<span class="tit">${titulo}</span>` + celdas.join('')).join('');
+  return `<div class="tira" style="grid-template-columns: auto repeat(${n}, ${anchoColumna})">${html}</div>`;
+}
+const celda = (texto, clase = 'num') => `<span class="${clase}">${texto}</span>`;
+const hilo = color => `<span class="hilo" style="background:${color}"></span>`;
+// paso de la secuencia como círculo: 0 vacío · 1 lleno · 2 (acento) lleno y grande
+const circulo = paso => `<span class="fila"><span class="circ${paso ? ' lleno' : ''}${paso === 2 ? ' grande' : ''}"></span></span>`;
+
+// 01 · círculo con los n pasos y polígono de los pulsos
+function dibujarCirculo() {
+  const r = 42;
+  const pos = i => {
+    const ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+    return [r * Math.cos(ang), r * Math.sin(ang), (r + 12) * Math.cos(ang), (r + 12) * Math.sin(ang)];
+  };
+  const fg = 'var(--foreground)';
+  const pulsos = patronBase.secuencia.map((p, i) => p ? pos(i).slice(0, 2).join(',') : null).filter(Boolean).join(' ');
+  let svg = `<circle r="${r}" fill="none" stroke="${fg}" stroke-width="0.5" />`;
+  svg += `<polygon points="${pulsos}" fill="none" stroke="${fg}" stroke-width="0.8" />`;
+  patronBase.secuencia.forEach((p, i) => {
+    const [x, y, tx, ty] = pos(i);
+    svg += `<circle cx="${x}" cy="${y}" r="4.5" fill="${p ? fg : 'var(--background)'}" stroke="${fg}" stroke-width="0.8" />`;
+    svg += `<text x="${tx}" y="${ty}" font-size="7" fill="${fg}" text-anchor="middle" dominant-baseline="central" font-family="monospace">${i + 1}</text>`;
+  });
+  document.getElementById('circulo').innerHTML = svg;
+}
+
+// 01 · cada paso: pulso (●) o vacío (○)
+function dibujarTablaSecuencia() {
+  const pasos = [...Array(n).keys()];
+  document.getElementById('tablaSecuencia').innerHTML = tira([
+    ['paso', pasos.map(i => celda(i + 1, 'chico'))],
+    [`E(${k},${n})`, patronBase.secuencia.map(circulo)],
+  ]);
+}
+
+// 02 · E(k,n) sin acento: un círculo y un hilo de color por paso, y franjas
+function dibujarBase() {
+  const c = colores(patronBase, n);
+  document.getElementById('tiraBase').innerHTML = tira([
+    [`E(${k},${n})`, patronBase.secuencia.map(circulo)],
+    ['hilos', c.map(hilo)],
+  ]) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">paleta base</em>${coloresBase.map(col => `<i style="background:${col}"></i>`).join('')}</div>`;
+  document.getElementById('franjasBase').innerHTML = colores(patronBase, 27).map(col => `<span style="background:${col}"></span>`).join('');
+}
+
+// 03 · E(a,k) sobre los pulsos, secuencia con 2 y hilos resultantes
+function dibujarAcento() {
+  const secuenciaA = secuenciaEuclides(a, k);
+  let indiceK = 0;
+  const filaA = patronBase.secuencia.map(p => p ? circulo(secuenciaA[indiceK++] ? 2 : 1) : celda(''));
+  const c = colores(patronAcento, n);
+  document.getElementById('tiraAcento').innerHTML = tira([
+    [`E(${k},${n})`, patronBase.secuencia.map(circulo)],
+    [`E(${a},${k})`, filaA],
+    ['secuencia', patronAcento.secuencia.map(circulo)],
+    ['hilos', c.map(hilo)],
+  ]) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">acento</em><i style="background:${colorAcento}"></i></div>`;
+  document.getElementById('franjasAcento').innerHTML = colores(patronAcento, 27).map(col => `<span style="background:${col}"></span>`).join('');
+}
+
+// tejido en píxeles, tafetán
+// (fila + col) % 2 === 0 → urdimbre adelante, si no trama adelante (igual que draw en index.html)
+function tejidoSVG(cols, filas, ancho, alto) {
+  const urdimbre = colores(patronAcento, cols);
+  const trama = colores(patronAcento, filas);
+  let rects = '';
+  for (let fila = 0; fila < filas; fila++) {
+    for (let col = 0; col < cols; col++) {
+      const color = (fila + col) % 2 === 0 ? urdimbre[col] : trama[fila];
+      rects += `<rect x="${col}" y="${fila}" width="1.02" height="1.02" fill="${color}" />`;
+    }
+  }
+  return `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${cols} ${filas}" preserveAspectRatio="none">${rects}</svg>`;
+}
+
+// detalle de cruces: hilos con aire entre ellos, pasando por arriba y por abajo
+function crucesSVG(cols, filas, ancho, alto) {
+  const urdimbre = colores(patronAcento, cols);
+  const trama = colores(patronAcento, filas);
+  const m = 0.14;                     // aire a cada lado del hilo
+  const borde = 'stroke="#585050" stroke-width="0.03"';
+  let s = '';
+  // urdimbres atrás, enteras
+  for (let col = 0; col < cols; col++) s += `<rect x="${col + m}" y="0" width="${1 - 2 * m}" height="${filas}" fill="${urdimbre[col]}" ${borde} />`;
+  // tramas encima, enteras
+  for (let fila = 0; fila < filas; fila++) s += `<rect x="0" y="${fila + m}" width="${cols}" height="${1 - 2 * m}" fill="${trama[fila]}" ${borde} />`;
+  // donde va adelante la urdimbre, se vuelve a dibujar arriba
+  for (let fila = 0; fila < filas; fila++) {
+    for (let col = 0; col < cols; col++) {
+      if ((fila + col) % 2 === 0) s += `<rect x="${col + m}" y="${fila}" width="${1 - 2 * m}" height="1" fill="${urdimbre[col]}" ${borde} />`;
+    }
+  }
+  return `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${cols} ${filas}" style="shape-rendering:auto">${s}</svg>`;
+}
+
+function dibujarTafetan() {
+  const h = CONFIG.hilosTafetan;
+  const hilos = colores(patronAcento, h).map(col => `<span style="background:${col}"></span>`).join('');
+  document.getElementById('soloUrdimbre').innerHTML = `<div class="franjas" style="width: 44mm; height: 44mm">${hilos}</div>`;
+  document.getElementById('soloTrama').innerHTML = `<div class="franjas trama" style="width: 44mm; height: 44mm">${hilos}</div>`;
+  document.getElementById('cruces').innerHTML = crucesSVG(CONFIG.hilosCruces, CONFIG.hilosCruces, '44mm', '44mm');
+}
+
+// mitad izquierda: los mismos hilos, grandes y con aire, para ver cómo se cruzan
+// colsCrucesResultado de ancho, filas según el alto (hilos cuadrados)
+function dibujarCrucesGrandes() {
+  const caja = document.getElementById('crucesGrandes');
+  const cols = CONFIG.colsCrucesResultado;
+  const lado = caja.clientWidth / cols;
+  const filas = Math.floor(caja.clientHeight / lado);
+  caja.innerHTML = crucesSVG(cols, filas, caja.clientWidth, filas * lado);
+  document.getElementById('medidaCruces').textContent = `${cols} × ${filas} hilos`;
+}
+
+// mitad derecha, tejido final: filasResultado hilos de alto (el tile), columnas según el ancho
+function dibujarResultado() {
+  const caja = document.getElementById('tejido');
+  const filas = CONFIG.filasResultado;
+  const cols = Math.round(filas * caja.clientWidth / caja.clientHeight);
+  caja.innerHTML = tejidoSVG(cols, filas, '100%', '100%');
+  caja.firstChild.style.height = '100%';
+  document.getElementById('medida').textContent = `${cols} × ${filas} hilos`;
+}
+
+dibujarCirculo();
+dibujarTablaSecuencia();
+dibujarBase();
+dibujarAcento();
+dibujarTafetan();
+dibujarCrucesGrandes();
+dibujarResultado();
+</script>
+</body>
+</html>
