@@ -113,7 +113,7 @@
   <section class="paso">
     <div>
       <h2><span class="numero">01</span>La secuencia rítmica</h2>
-      <p><b>E(6,9)</b> = <b>6 pulsos</b> distribuidos en <b>9 pasos</b>.</p>
+      <p><b>E(4,12)</b> = <b>4 pulsos</b> distribuidos en <b>12 pasos</b>.</p>
       <p><span class="circ lleno"></span> pulso &nbsp; <span class="circ"></span> paso vacío</p>
       <p class="nota">en el círculo, los pulsos (●) quedan repartidos lo más parejo posible.</p>
     </div>
@@ -142,7 +142,7 @@
   <section class="paso">
     <div>
       <h2><span class="numero">03</span>Acento</h2>
-      <p><b>E(4,6)</b> = <b>4 acentos</b> distribuidos en los <b>6 pulsos</b>.</p>
+      <p><b>E(2,4)</b> = <b>2 acentos</b> distribuidos en los <b>4 pulsos</b>.</p>
       <p>Los pulsos con acento <span class="circ lleno grande"></span> toman el color de acento; los demás <span class="circ lleno"></span> siguen la paleta base.</p>
     </div>
     <div class="dibujo">
@@ -175,7 +175,7 @@
       <div id="crucesGrandes"></div>
     </div>
     <div>
-      <div class="rotulo"><span>tejido · E(6,9) · E(4,6)</span></div>
+      <div class="rotulo"><span>tejido · E(4,12) · E(2,4)</span></div>
       <div id="tejido"></div>
     </div>
   </section>
@@ -194,15 +194,16 @@
 // =====================================================
 
 const CONFIG = {
-  k: 6,
-  n: 9,
-  a: 4,
-  coloresBase: ['#b1d1f5', '#efa5e4', '#8a5a2b'],
-  colorAcento: '#d8f707',
+  k: 4,
+  n: 12,
+  a: 2,
+  coloresBase: ['#b1d1f5', '#8a5a2b', '#d8f707'],   // el primer pulso usa coloresBase[1]
+  colorAcento: '#efa5e4',
+  hilosFranjas: 36,     // una vuelta de color: n * coloresBase.length / mcd(k - a, coloresBase.length)
   hilosTafetan: 18,     // hilos por lado en urdimbre / trama / tejido chico del paso 04
   hilosCruces: 6,       // hilos por lado en el detalle de cruces
-  colsCrucesResultado: 27, // hilos de ancho de los cruces grandes: una vuelta de color
-  filasResultado: 54,   // hilos de alto del tejido final: el tile, mcm(período 27, 2)
+  colsCrucesResultado: 24, // hilos de ancho de los cruces grandes: dos vueltas de la secuencia
+  filasResultado: 36,   // hilos de alto del tejido final: el tile, mcm(período 36, 2)
 };
 
 let patron;             // { n, k, a, secuencia }
@@ -265,7 +266,7 @@ function colores(p, cant) {
 }
 
 // tira: filas de celdas alineadas a las n columnas, con un título a la izquierda
-function tira(filas, anchoColumna = '9mm') {
+function tira(filas, anchoColumna = '7mm') {
   const html = filas.map(([titulo, celdas]) => `<span class="tit">${titulo}</span>` + celdas.join('')).join('');
   return `<div class="tira" style="grid-template-columns: auto repeat(${n}, ${anchoColumna})">${html}</div>`;
 }
@@ -309,7 +310,7 @@ function dibujarBase() {
     [`E(${k},${n})`, patronBase.secuencia.map(circulo)],
     ['hilos', c.map(hilo)],
   ]) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">paleta base</em>${coloresBase.map(col => `<i style="background:${col}"></i>`).join('')}</div>`;
-  document.getElementById('franjasBase').innerHTML = colores(patronBase, 27).map(col => `<span style="background:${col}"></span>`).join('');
+  document.getElementById('franjasBase').innerHTML = colores(patronBase, CONFIG.hilosFranjas).map(col => `<span style="background:${col}"></span>`).join('');
 }
 
 // 03 · E(a,k) sobre los pulsos, secuencia con 2 y hilos resultantes
@@ -324,7 +325,7 @@ function dibujarAcento() {
     ['secuencia', patronAcento.secuencia.map(circulo)],
     ['hilos', c.map(hilo)],
   ]) + `<div class="paleta" style="margin-top: 4mm"><em class="rotulo">acento</em><i style="background:${colorAcento}"></i></div>`;
-  document.getElementById('franjasAcento').innerHTML = colores(patronAcento, 27).map(col => `<span style="background:${col}"></span>`).join('');
+  document.getElementById('franjasAcento').innerHTML = colores(patronAcento, CONFIG.hilosFranjas).map(col => `<span style="background:${col}"></span>`).join('');
 }
 
 // tejido en píxeles, tafetán

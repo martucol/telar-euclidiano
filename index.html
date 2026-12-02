@@ -276,19 +276,20 @@
     <label>pasos mín <input id="aMin" type="number" min="3" value="3"></label>
     <label>pasos máx <input id="aMax" type="number" min="2" value="29"></label>
     <label>usar acento <input id="aAcento" type="checkbox"></label>
-    <!-- solo visible con acento. se mueve abajo de "acento" (aleatorio) o de "a" (custom) -->
+    <!-- solo visible con acento. se mueve abajo de "usar acento" (aleatorio) o de "acentos" (custom)
+         sin "color aleatorio" el texto queda difuminado y abajo aparece el color para cargar -->
     <div id="bloqueAcento" hidden>
+      <label>⌙ color aleatorio <input id="acentoAzar" type="checkbox" checked></label>
       <label>⌙ color <span><input id="hexAcento" placeholder="#ffffff"><span class="muestra"></span></span></label>
-      <label>⌙ aleatorio <input id="acentoAzar" type="checkbox" checked></label>
     </div>
     <button id="bAleatorio">Generar (r)</button>
   </section>
 
   <section id="sCustom" hidden>
     <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
-    <label>pasos <input id="eN" type="number" min="2" value="31"></label>
-    <label>pulsos <input id="eK" type="number" min="1" value="9"></label>
-    <label>acentos <input id="eA" type="number" min="0" value="7"></label>
+    <label>pasos <input id="eN" type="number" min="2" value="12"></label>
+    <label>pulsos <input id="eK" type="number" min="1" value="4"></label>
+    <label>acentos <input id="eA" type="number" min="0" value="2"></label>
     <button id="bExacto">Generar (r)</button>
   </section>
 
@@ -867,11 +868,15 @@ function leerPaleta() {
   if (colores.length >= 2) CONFIG.paletaColores = colores;
 }
 
-// al azar: el hex queda deshabilitado · con hex inválido se mantiene el acento anterior
+// al azar: el color para cargar se oculta · sin azar: "color aleatorio" difuminado y aparece el color
+// con hex inválido se mantiene el acento anterior
 function leerAcento() {
   const campoHex = document.getElementById('hexAcento');
-  CONFIG.acentoAlAzar = document.getElementById('acentoAzar').checked;
+  const azar = document.getElementById('acentoAzar');
+  CONFIG.acentoAlAzar = azar.checked;
   campoHex.disabled = CONFIG.acentoAlAzar;
+  campoHex.closest('label').hidden = CONFIG.acentoAlAzar;
+  azar.closest('label').style.opacity = CONFIG.acentoAlAzar ? '' : 0.5;
   const hex = campoHex.value.trim();
   if (esHex(hex)) CONFIG.colorAcento = hex;
 }
