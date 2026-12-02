@@ -180,7 +180,7 @@
     #receta {
       flex: 1;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
       gap: 6px 20px;
       min-width: 0;
@@ -193,6 +193,9 @@
     #receta .tira .hilo { height: 14px; margin-bottom: 3px; }
     #receta .tira .circ { width: min(50%, 6px); }
     #receta .tira .circ.grande { width: min(100%, 9px); }
+    /* colores usados, al costado de cada tira */
+    #receta .usados { display: flex; gap: 4px; }
+    #receta .usados i { width: 14px; height: 14px; border-radius: 50%; }
     /* una vuelta de la secuencia, como unidimensional.html: un hilo por paso,
        abajo un punto por cada k y, con acento, un punto por cada a */
     .tira { display: grid; }
@@ -422,7 +425,8 @@ const CONFIG = {
   grosorHilo: 10,      // px por "hilo". la cantidad de "hilos" horizontales y verticales se calcula a partir del ancho / alto del lienzo
   grosorHiloMovil: 6,  // grosorHilo inicial en celular: más finito para que entren más hilos en la pantalla chica
   grosoresZoom: [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40],   // grosorHilo posibles con − y +
-  nColores: 3,         // se calcula al generar: todos los colores de la paleta (más el acento si es propio)
+  nColores: 3,         // se sortea al generar: entre minColores y todos los de la paleta (más el acento si es propio)
+  minColores: 3,       // colores que se usan como mínimo en cada patrón (si la paleta tiene menos, todos)
   maxColores: 6,       // círculos de la paleta como máximo
   nMin: 3,             // minimo valor para n, como minimo 3 porque k tiene que ser al menos 2 para que haya acento
   nMax: 29,            // maximo valor para n
@@ -663,7 +667,9 @@ function actualizarLeyenda() {
 
   const hilosK = coloresSinAcento(n).map(hiloHTML).join('');
   const circulosK = patron.secuencia.map(paso => circuloHTML(paso ? 1 : 0)).join('');
-  let html = bloque(`E(${patron.k},${n})<span class="nota">${patron.k} pulsos en ${n} pasos</span>`, tira(hilosK + circulosK));
+  // al costado de cada tira, los colores que usa: la paleta base sorteada y el acento
+  const usados = colores => `<div class="usados">${colores.map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
+  let html = bloque(`E(${patron.k},${n})<span class="nota">${patron.k} pulsos en ${n} pasos</span>`, tira(hilosK + circulosK)) + usados(coloresBase);
 
   if (patron.a) {
     // el acento dura desde su 2 hasta el próximo 1
@@ -675,7 +681,7 @@ function actualizarLeyenda() {
     }).join('');
     html += bloque(`E(${patron.a},${patron.k})<span class="nota">${patron.a} acentos en ${patron.k} pulsos</span>`,
       // solo los pulsos: los pasos vacíos no cuentan para E(a,k), quedan sin círculo
-      tira(hilosA + patron.secuencia.map(paso => paso ? circuloHTML(paso) : '<span></span>').join('')));
+      tira(hilosA + patron.secuencia.map(paso => paso ? circuloHTML(paso) : '<span></span>').join(''))) + usados([colorAcento]);
   }
   document.getElementById('receta').innerHTML = html;
 }
@@ -1116,11 +1122,14 @@ document.getElementById('bMenos').onclick = () => zoom(-1);
 document.getElementById('bMasZoom').onclick = () => zoom(1);
 
 // ---------- GENERAR ----------
-// se usan todos los colores de la paleta; con un acento propio que no está en la paleta, uno más
+// la cantidad de colores se sortea entre minColores y todos los de la paleta;
+// con un acento propio que no está en la paleta, el total es uno más
 function generar() {
   const acentoAparte = CONFIG.acento && !CONFIG.acentoAlAzar &&
     !CONFIG.paletaColores.some(c => mismoColor(c, CONFIG.colorAcento));
-  CONFIG.nColores = CONFIG.paletaColores.length + (acentoAparte ? 1 : 0);
+  const total = CONFIG.paletaColores.length + (acentoAparte ? 1 : 0);
+  const minimo = min(CONFIG.minColores, total);
+  CONFIG.nColores = floor(random(minimo, total + 1));   // minimo a total
   cerrarSelector();
   inicializarPatron();
 }
