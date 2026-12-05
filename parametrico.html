@@ -188,28 +188,6 @@
     @media (hover: hover) {
       button:hover { opacity: 0.6; }
     }
-    /* tabs aleatorio / custom: línea abajo, la activa se abre como solapa */
-    #modo { 
-      display: flex; 
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--foreground);
-    }
-    #modo button { 
-      flex: 1; 
-      margin-top: 0;
-      color: inherit;
-      background: transparent;
-      border-color: transparent;
-      border-bottom: none;
-      opacity: 0.6; 
-    }
-    #modo button:hover { opacity: 1; }
-    #modo button.activo { 
-      opacity: 1; 
-      margin-bottom: -1px;
-      background: var(--background);
-      border-color: var(--foreground);
-    }
     summary { cursor: pointer; margin-bottom: 8px; }
     [hidden] { display: none; }
     /* número con botones − y +, sin las flechitas del navegador */
@@ -385,29 +363,17 @@
     <label>grosor (px) <input id="grosor" type="number" min="1" value="10"></label>
 
   </section>
-  <div id="modo">
-      <button data-modo="aleatorio" class="activo">Aleatorio</button>
-      <button data-modo="custom">Custom</button>
-    </div>
-  <section id="sAleatorio">
-    <label>cant. colores <input id="aColores" type="number" min="2" max="8" value="3"></label>
-    <label>pasos mín <input id="aMin" type="number" min="3" value="3"></label>
-    <label>pasos máx <input id="aMax" type="number" min="2" value="29"></label>
-    <label>usar acento <input id="aAcento" type="checkbox"><span class="toggle"></span></label>
-    <!-- solo visible con acento. se mueve abajo de "usar acento" (aleatorio) o de "acentos" (custom)
+  <section id="sCustom">
+    <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
+    <label>pasos <input id="eN" type="number" min="2" value="12"></label>
+    <label>pulsos <input id="eK" type="number" min="1" value="4"></label>
+    <label>acentos <input id="eA" type="number" min="0" value="2"></label>
+    <!-- solo visible con acento (acentos > 0)
          sin "color aleatorio" el texto queda difuminado y abajo aparece el color para cargar -->
     <div id="bloqueAcento" hidden>
       <label>⌙ color aleatorio <input id="acentoAzar" type="checkbox" checked><span class="toggle"></span></label>
       <label>⌙ color <span><input id="hexAcento" placeholder="#ffffff"><span class="muestra"></span></span></label>
     </div>
-    <button id="bAleatorio">Generar (r)</button>
-  </section>
-
-  <section id="sCustom" hidden>
-    <label>cant. colores <input id="eColores" type="number" min="2" max="8" value="4"></label>
-    <label>pasos <input id="eN" type="number" min="2" value="12"></label>
-    <label>pulsos <input id="eK" type="number" min="1" value="4"></label>
-    <label>acentos <input id="eA" type="number" min="0" value="2"></label>
     <button id="bExacto">Generar (r)</button>
   </section>
 
@@ -425,14 +391,12 @@
     <p>Telar euclidiano es un instrumento digital que convierte ritmos en tejidos de píxeles. Así se arma el patrón que está en pantalla:</p>
     <div id="infoPasos"></div>
     <div id="infoUso">
-      <p>En modo ALEATORIO se eligen los rangos y el sistema sortea el resto. En modo CUSTOM se definen los pasos, los pulsos y los acentos.</p>
-      <p>Abajo en el panel queda la secuencia del patrón, y cada patrón se puede guardar como imagen o como mosaico.</p>
+      <p>En esta versión el usuario define pasos, pulsos y acentos. Abajo en el panel queda la secuencia del patrón, y cada patrón se puede guardar como imagen o como mosaico.</p>
+      <p>Para una versión más experimental, se puede probar el modo <a href="index.html">ALEATORIO</a>.</p>
+      <p><a href="https://github.com/martucol/telar-euclidiano">CÓDIGO</a> - <a href="https://martucol.github.io/telar-euclidiano/auto">PROTECTOR DE PANTALLA</a></p>
     </div>
     <footer>
-      hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF<br/>
-      <a href="index.html">versión didáctica</a> ·
-      <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a> ·
-      <a href="https://github.com/martucol/telar-euclidiano">código</a>
+      hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF
       <p style="margin-top: 14px">Telar euclidiano se basa en el secuenciador euclidiano de <a href="https://ezequielabregu.github.io/code-that-sounds-es/chapters/sequencing.es.html" target="_blank">Code that sounds</a>.</p>
     </footer>
   </div>
@@ -450,7 +414,7 @@
 // mismo algoritmo que auto.html (Anexo B), con:
 // - parámetros desde el panel, acento opcional
 // - leyenda en el panel, guardar canvas (png) y tile repetible (svg)
-// Teclas: R generar (según el modo activo) · G guardar png · T guardar tile svg
+// Teclas: R generar · G guardar png · T guardar tile svg
 // =====================================================
 
 // ---------- PARÁMETROS INICIALES ----------
@@ -458,9 +422,7 @@ const CONFIG = {
   grosorHilo: 10,      // px por "hilo". la cantidad de "hilos" horizontales y verticales se calcula a partir del ancho / alto del lienzo
   grosorHiloMovil: 6,  // grosorHilo inicial en celular: más finito para que entren más hilos en la pantalla chica
   nColores: 3,         // se eligen aleatoriamente de la paleta. con acento: 1 para el acento, el resto para la base. sin acento: todos base
-  nMin: 3,             // minimo valor para n, como minimo 3 porque k tiene que ser al menos 2 para que haya acento
-  nMax: 29,            // maximo valor para n
-  acento: false,       // con acento: a entre 1 y k - 1 · sin acento: a = 0
+  acento: false,       // con acento: a > 0 · sin acento: a = 0
   tiempoHilo: 10,      // ms que tarda cada hilo en dibujarse
   paletaColores: ['#b1d1f5', '#efa5e4', '#d8f707', '#8a5a2b'],
   colorAcento: '#d8f707', // lo elige el usuario, solo se usa con acento y sin acentoAlAzar
@@ -481,13 +443,6 @@ let hiloActual;         // índice del hilo que se está dibujando ahora en la f
 let t0;                 // momento en que arrancó el hilo actual, para calcular porcentajeHiloDibujado
 
 // ---------- ALGORITMO ----------
-// modo aleatorio: n, k y a al azar
-function inicializarPatron() {
-  elegirColores();
-  patron = generarPatron();
-  tejer();
-}
-
 // modo custom: k, n y a dados por el usuario
 function patronExacto(k, n, a) {
   elegirColores();
@@ -505,13 +460,6 @@ function elegirColores() {
     colorAcento = CONFIG.colorAcento;
     coloresBase = shuffle(sinAcento.length ? sinAcento : CONFIG.paletaColores).slice(0, CONFIG.nColores - 1);
   }
-}
-
-function generarPatron() {
-  const n = floor(random(CONFIG.nMin, CONFIG.nMax + 1));    // nMin a nMax
-  const k = floor(random(2, n));                            // 2 a n - 1
-  const a = CONFIG.acento ? floor(random(1, k)) : 0;        // 1 a k - 1 · 0 = sin acento
-  return crearPatron(k, n, a);
 }
 
 function crearPatron(k, n, a) {
@@ -607,7 +555,7 @@ function setup() {
   noStroke();
   background(CONFIG.colorFondo);
   calcularCantHilos();
-  inicializarPatron();
+  generarExacto();
 }
 
 // mismo patrón, recalcula cuántos hilos entran y vuelve a tejer
@@ -1047,34 +995,19 @@ function leerAcento() {
   if (esHex(hex)) CONFIG.colorAcento = hex;
 }
 
-// el color de acento aparece solo si el modo activo tiene acento,
-// abajo de "acento" en aleatorio y abajo de "a" en custom
+// el color de acento aparece solo si hay acentos
 function mostrarAcento() {
-  const custom = !document.getElementById('sCustom').hidden;
-  const conAcento = custom ? valor('eA') > 0 : document.getElementById('aAcento').checked;
-  const bloque = document.getElementById('bloqueAcento');
-  document.getElementById(custom ? 'eA' : 'aAcento').closest('label').after(bloque);
-  bloque.hidden = !conAcento;
+  document.getElementById('bloqueAcento').hidden = !(valor('eA') > 0);
 }
 
 function valor(id) {
   return parseInt(document.getElementById(id).value, 10);
 }
 
-// grosor es general: vale para aleatorio y custom
 function leerGrosor() {
   CONFIG.grosorHilo = max(1, valor('grosor') || 1);
   document.getElementById('grosor').value = CONFIG.grosorHilo;
   calcularCantHilos();
-}
-
-function generarAleatorio() {
-  leerGrosor();
-  CONFIG.acento = document.getElementById('aAcento').checked;
-  CONFIG.nColores = constrain(valor('aColores') || 2, 2, CONFIG.paletaColores.length);
-  CONFIG.nMin = max(3, valor('aMin') || 3);
-  CONFIG.nMax = max(CONFIG.nMin, valor('aMax') || CONFIG.nMin);
-  inicializarPatron();
 }
 
 function generarExacto() {
@@ -1088,20 +1021,6 @@ function generarExacto() {
   CONFIG.acento = a > 0;
   CONFIG.nColores = constrain(valor('eColores') || 2, 2, CONFIG.paletaColores.length);
   patronExacto(k, n, a);
-}
-
-// R equivale a tocar Generar en la sección que está visible
-function generar() {
-  if (document.getElementById('sCustom').hidden) generarAleatorio();
-  else generarExacto();
-}
-
-// activa un botón del toggle y muestra solo la sección de ese modo
-function mostrarSeccion(m) {
-  document.querySelectorAll('#modo button').forEach(b => b.classList.toggle('activo', b.dataset.modo === m));
-  document.getElementById('sAleatorio').hidden = m !== 'aleatorio';
-  document.getElementById('sCustom').hidden = m !== 'custom';
-  mostrarAcento();
 }
 
 // la paleta inicial sale de CONFIG, los cambios se aplican al generar
@@ -1120,8 +1039,8 @@ campoAcento.value = CONFIG.colorAcento;
 conectarColor(campoAcento, campoAcento.nextElementSibling, leerAcento);
 campoAcento.oninput();
 document.getElementById('acentoAzar').onchange = leerAcento;
-document.getElementById('aAcento').onchange = mostrarAcento;
 document.getElementById('eA').oninput = mostrarAcento;
+mostrarAcento();
  
 // botones − y + al lado de cada número, avisan el cambio igual que si se escribiera
 document.querySelectorAll('input[type=number]').forEach(input => {
@@ -1143,7 +1062,6 @@ document.querySelectorAll('input[type=number]').forEach(input => {
   });
   caja.insertBefore(input, caja.lastChild);
 });
-document.querySelectorAll('#modo button').forEach(b => b.onclick = () => mostrarSeccion(b.dataset.modo));
 // botón i: abre / cierra la info sobre el canvas, dibujada con el patrón actual
 document.getElementById('bInfo').onclick = () => {
   document.body.classList.toggle('info');
@@ -1157,7 +1075,6 @@ document.getElementById('grosor').value = CONFIG.grosorHilo;
 // cambiar el grosor vuelve a tejer el mismo patrón
 document.getElementById('grosor').onchange = () => { leerGrosor(); background(CONFIG.colorFondo); tejer(); };
 // generar pliega el panel en celular, para ver el tejido
-document.getElementById('bAleatorio').onclick = () => { generarAleatorio(); abrirPanel(false); };
 document.getElementById('bExacto').onclick = () => { generarExacto(); abrirPanel(false); };
 document.getElementById('bTile').onclick = guardarTile;
 document.getElementById('bCompleto').onclick = guardarCompleto;
@@ -1165,7 +1082,7 @@ document.getElementById('bCompleto').onclick = guardarCompleto;
 function keyPressed() {
   if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
   const tecla = key.toLowerCase();
-  if (tecla === 'r') generar();
+  if (tecla === 'r') generarExacto();
   if (tecla === 'g') guardarCompleto();
   if (tecla === 't') guardarTile();
 }

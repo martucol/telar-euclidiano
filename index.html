@@ -151,6 +151,14 @@
     /* plegado: sin controles, la flecha da vuelta */
     body.plegado #controles { display: none; }
     body.plegado #cabecera { padding-bottom: 0; border-bottom: none; }
+    /* automático: ▶ al lado de generar, mientras corre pasa a ■ */
+    #bAutomatico svg { width: 14px; height: 14px; fill: currentColor; }
+    #bAutomatico .stop, body.automatico #bAutomatico .play { display: none; }
+    body.automatico #bAutomatico .stop { display: block; }
+    /* mientras corre se ve todo el patrón: el panel queda transparente y solo se ve ■, en el mismo lugar */
+    body.automatico #panel, body.automatico #cabecera { background: transparent; border-color: transparent; }
+    body.automatico #panel :is(h1, #receta, #controles, #bGenerar, #bPlegar) { visibility: hidden; }
+    body.automatico #bAutomatico { color: var(--background); background: var(--foreground); }
 
     /* ---------- RANGO DE PASOS ----------
        un punto por cada cantidad de pasos posible, llenos los que entran en el rango.
@@ -193,7 +201,7 @@
     #receta {
       flex: 1;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
       gap: 6px 20px;
       min-width: 0;
@@ -206,9 +214,6 @@
     #receta .tira .hilo { height: 14px; margin-bottom: 3px; }
     #receta .tira .circ { width: min(50%, 6px); }
     #receta .tira .circ.grande { width: min(100%, 9px); }
-    /* colores usados, al costado de cada tira */
-    #receta .usados { display: flex; gap: 4px; }
-    #receta .usados i { width: 14px; height: 14px; border-radius: 50%; }
     /* una vuelta de la secuencia, como unidimensional.html: un hilo por paso,
        abajo un punto por cada k y, con acento, un punto por cada a */
     .tira { display: grid; }
@@ -322,6 +327,28 @@
     #info .paleta .rotulo { margin: 0 8px 0 0; }
     #info .paleta i { width: 20px; height: 20px; border: 1px solid var(--foreground); }
 
+    /* ---------- PANTALLA GRANDE (con mouse) ----------
+       los tamaños de arriba son para el dedo en el iPad; con mouse alcanzan botones y espacios más chicos.
+       la receta (la secuencia de color) queda igual */
+    @media (min-width: 1200px) and (pointer: fine) {
+      #panel { padding: 10px 24px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+      #cabecera { gap: 28px; padding-bottom: 10px; }
+      h1 { font-size: 18px; gap: 10px; }
+      #controles { gap: 10px 24px; padding-top: 10px; }
+      .fila { min-height: 44px; gap: 8px; }
+      .redondo { width: 36px; height: 36px; }
+      #bInfo { width: 30px; height: 30px; font-size: 15px; }
+      #bMas { font-size: 18px; }
+      #zoom .redondo { font-size: 20px; }
+      #bAcento { font-size: 8px; }
+      #acciones { gap: 8px; }
+      #bGenerar { width: 54px; height: 54px; font-size: 10px; }
+      #bAutomatico svg { width: 11px; height: 11px; }
+      #rango { padding: 0 16px; }
+      #riel { height: 44px; }
+      .tirador { width: 30px; height: 30px; font-size: 11px; border-width: 2px; }
+    }
+
     /* ---------- IPAD VERTICAL ----------
        con generar al lado no entra la receta: título y botones en una línea, la receta abajo a todo el ancho */
     @media (max-width: 1000px) {
@@ -372,13 +399,12 @@
     <div id="infoUso">
       <p>Abajo se eligen los colores de la paleta, entre cuántos pasos puede tener la secuencia y si lleva acento. Al tocar GENERAR (o la tecla R) el sistema sortea el resto.</p>
       <p>Arriba de los controles queda la secuencia del patrón. Con la tecla G se guarda como imagen y con la T como mosaico.</p>
+      <p>Para guardar con botones la imagen y el mosaico, y elegir a mano los pasos, pulsos y acentos, está la <a href="parametrico.html">versión paramétrica</a>.</p>
+      <p>Para dejarlo tejiendo solo, uno atrás de otro, está el <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a>. El <a href="https://github.com/martucol/telar-euclidiano">código</a> está en GitHub.</p>
     </div>
     <footer>
-      hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF<br/>
-      <a href="parametrico.html">versión paramétrica</a> ·
-      <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a> ·
-      <a href="https://github.com/martucol/telar-euclidiano">código</a>
-      <p style="margin-top: 14px">Telar euclidiano se basa en el secuenciador euclidiano de <a href="https://ezequielabregu.github.io/code-that-sounds-es/chapters/sequencing.es.html" target="_blank">Code that sounds</a>.</p>
+      <p>Telar euclidiano se basa en el secuenciador euclidiano de <a href="https://ezequielabregu.github.io/code-that-sounds-es/chapters/sequencing.es.html" target="_blank">Code that sounds</a>.</p>
+      <p>hecho por <a href="https://mariamartina.com" target="_blank">maria martina</a> · Laboratorio de Creación Algorítmica 2026 · UNTREF</p>
     </footer>
   </div>
 </main>
@@ -392,6 +418,8 @@
     <!-- generar arriba, a mano; al lado plegar oculta los controles para que se vea más patrón -->
     <div id="acciones">
       <button id="bGenerar" class="redondo lleno">generar</button>
+      <!-- automático: genera un patrón atrás de otro con los mismos parámetros; mientras corre se oculta todo menos este botón -->
+      <button id="bAutomatico" class="redondo" aria-pressed="false" aria-label="generar automático"><svg class="play" viewBox="0 0 14 14"><polygon points="2,0 14,7 2,14"/></svg><svg class="stop" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12"/></svg></button>
       <button id="bPlegar" class="redondo" aria-expanded="true" aria-label="ocultar controles"><svg viewBox="0 0 24 12"><polyline points="2,11 12,2 22,11"/></svg></button>
     </div>
   </div>
@@ -464,7 +492,8 @@ const CONFIG = {
   nMax: 29,            // maximo valor para n
   nTope: 40,           // el máximo que llega a marcar el rango de pasos
   acento: false,       // con acento: a entre 1 y k - 1 · sin acento: a = 0
-  tiempoHilo: 10,      // ms que tarda cada hilo en dibujarse
+  tiempoHilo: 20,      // ms que tarda cada hilo en dibujarse
+  tiempoEspera: 3000,  // en automático: ms de pausa entre un patrón y el siguiente, como auto.html
   paletaColores: ['#b1d1f5', '#efa5e4', '#d8f707', '#8a5a2b'],
   colorAcento: '#d8f707', // lo elige el usuario, solo se usa con acento y sin acentoAlAzar
   acentoAlAzar: true,     // true: el acento sale de la paleta al azar, como la base
@@ -479,9 +508,10 @@ let colorAcento;        // color de acento elegido de la paleta para este patron
 let patron;             // { n, k, a, secuencia }, el mismo para urdimbre y trama
 let urdimbre = [];      // secuencia de color de cada hilo vertical, de izquierda a derecha, de cantHilosUrdimbre posiciones
 let trama = [];         // secuencia de color de cada hilo horizontal, de arriba hacia abajo, de cantHilosTrama posiciones
-let fase;               // en qué parte de la animación de tejido estamos: 'urdimbre' | 'trama' | 'fin'
+let fase;               // en qué parte de la animación de tejido estamos: 'urdimbre' | 'trama' | 'espera' | 'fin'
 let hiloActual;         // índice del hilo que se está dibujando ahora en la fase actual
-let t0;                 // momento en que arrancó el hilo actual, para calcular porcentajeHiloDibujado
+let t0;                 // momento en que arrancó el hilo actual (o la espera), para calcular porcentajeHiloDibujado
+let automatico = false; // true: al terminar un patrón espera y genera otro, como auto.html
 
 // ---------- ALGORITMO ----------
 // n, k y a al azar
@@ -631,6 +661,15 @@ function draw() {
   const ahora = millis();
   const g = CONFIG.grosorHilo;
 
+  // solo en automático: el tejido terminado queda tiempoEspera ms y sale otro patrón
+  if (fase === 'espera') {
+    if (ahora - t0 >= CONFIG.tiempoEspera) {
+      generar();
+    } else {
+      return;   // no dibujar nada y terminar este frame
+    }
+  }
+
   const porcentajeHiloDibujado = min((ahora - t0) / CONFIG.tiempoHilo, 1);
 
   if (fase === 'urdimbre') {
@@ -664,8 +703,12 @@ function draw() {
       hiloActual = 0;
     }
     if (fase === 'trama' && hiloActual === cantHilosTrama) {
-      fase = 'fin';
-      noLoop();   // queda el tejido terminado hasta el próximo patrón
+      if (automatico) {
+        fase = 'espera';   // t0 = ahora: la espera arranca acá
+      } else {
+        fase = 'fin';
+        noLoop();   // queda el tejido terminado hasta el próximo patrón
+      }
     }
   }
 }
@@ -702,9 +745,7 @@ function actualizarLeyenda() {
 
   const hilosK = coloresSinAcento(n).map(hiloHTML).join('');
   const circulosK = patron.secuencia.map(paso => circuloHTML(paso ? 1 : 0)).join('');
-  // al costado de cada tira, los colores que usa: la paleta base sorteada y el acento
-  const usados = colores => `<div class="usados">${colores.map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
-  let html = bloque(`E(${patron.k},${n})<span class="nota">${patron.k} pulsos en ${n} pasos</span>`, tira(hilosK + circulosK)) + usados(coloresBase);
+  let html = bloque(`E(${patron.k},${n})<span class="nota">${patron.k} pulsos en ${n} pasos</span>`, tira(hilosK + circulosK));
 
   if (patron.a) {
     // el acento dura desde su 2 hasta el próximo 1
@@ -716,7 +757,7 @@ function actualizarLeyenda() {
     }).join('');
     html += bloque(`E(${patron.a},${patron.k})<span class="nota">${patron.a} acentos en ${patron.k} pulsos</span>`,
       // solo los pulsos: los pasos vacíos no cuentan para E(a,k), quedan sin círculo
-      tira(hilosA + patron.secuencia.map(paso => paso ? circuloHTML(paso) : '<span></span>').join(''))) + usados([colorAcento]);
+      tira(hilosA + patron.secuencia.map(paso => paso ? circuloHTML(paso) : '<span></span>').join('')));
   }
   document.getElementById('receta').innerHTML = html;
 }
@@ -1170,6 +1211,24 @@ function generar() {
 }
 
 document.getElementById('bGenerar').onclick = generar;
+
+// botón automático: ▶ genera ya y sigue generando uno atrás de otro con los parámetros del panel,
+// oculta todo menos este botón (pasa a ■) · ■ vuelve a mostrar el panel; el patrón que se está tejiendo termina
+document.getElementById('bAutomatico').onclick = () => {
+  automatico = document.body.classList.toggle('automatico');
+  const bAutomatico = document.getElementById('bAutomatico');
+  bAutomatico.setAttribute('aria-pressed', automatico);
+  bAutomatico.setAttribute('aria-label', automatico ? 'detener automático' : 'generar automático');
+  cerrarSelector();
+  if (automatico) {
+    document.body.classList.remove('info');
+    document.getElementById('bInfo').textContent = 'i';
+    generar();
+  } else if (fase === 'espera') {
+    fase = 'fin';
+    noLoop();
+  }
+};
 
 // botón plegar: oculta / muestra los controles; el canvas queda igual atrás, no se vuelve a tejer
 document.getElementById('bPlegar').onclick = () => {
