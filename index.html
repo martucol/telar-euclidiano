@@ -159,6 +159,12 @@
     body.automatico #panel, body.automatico #cabecera { background: transparent; border-color: transparent; }
     body.automatico #panel :is(h1, #receta, #controles, #bGenerar, #bPlegar) { visibility: hidden; }
     body.automatico #bAutomatico { color: var(--background); background: var(--foreground); }
+    /* mientras corre, ■ se va hacia la esquina de abajo a la derecha, un poco adentro (el viaje lo anima el onclick) */
+    body.automatico #bAutomatico {
+      position: fixed;
+      right: 56px;
+      bottom: calc(56px + env(safe-area-inset-bottom));
+    }
 
     /* ---------- RANGO DE PASOS ----------
        un punto por cada cantidad de pasos posible, llenos los que entran en el rango.
@@ -400,7 +406,7 @@
       <p>Abajo se eligen los colores de la paleta, entre cuántos pasos puede tener la secuencia y si lleva acento. Al tocar GENERAR (o la tecla R) el sistema sortea el resto.</p>
       <p>Arriba de los controles queda la secuencia del patrón. Con la tecla G se guarda como imagen y con la T como mosaico.</p>
       <p>Para guardar con botones la imagen y el mosaico, y elegir a mano los pasos, pulsos y acentos, está la <a href="parametrico.html">versión paramétrica</a>.</p>
-      <p>Para dejarlo tejiendo solo, uno atrás de otro, está el <a href="https://martucol.github.io/telar-euclidiano/auto">protector de pantalla</a>. El <a href="https://github.com/martucol/telar-euclidiano">código</a> está en GitHub.</p>
+      <p>El <a href="https://github.com/martucol/telar-euclidiano">código</a> está en GitHub.</p>
     </div>
     <footer>
       <p>Telar euclidiano se basa en el secuenciador euclidiano de <a href="https://ezequielabregu.github.io/code-that-sounds-es/chapters/sequencing.es.html" target="_blank">Code that sounds</a>.</p>
@@ -491,10 +497,10 @@ const CONFIG = {
   nMin: 3,             // minimo valor para n, como minimo 3 porque k tiene que ser al menos 2 para que haya acento
   nMax: 29,            // maximo valor para n
   nTope: 40,           // el máximo que llega a marcar el rango de pasos
-  acento: false,       // con acento: a entre 1 y k - 1 · sin acento: a = 0
+  acento: true,        // con acento: a entre 1 y k - 1 · sin acento: a = 0
   tiempoHilo: 20,      // ms que tarda cada hilo en dibujarse
   tiempoEspera: 3000,  // en automático: ms de pausa entre un patrón y el siguiente, como auto.html
-  paletaColores: ['#b1d1f5', '#efa5e4', '#d8f707', '#8a5a2b'],
+  paletaColores: ['#b1d1f5', '#efa5e4', '#d8f707', '#8a5a2b', '#ffffff'],
   colorAcento: '#d8f707', // lo elige el usuario, solo se usa con acento y sin acentoAlAzar
   acentoAlAzar: true,     // true: el acento sale de la paleta al azar, como la base
   colorFondo: '#efe6d2',
@@ -1214,9 +1220,19 @@ document.getElementById('bGenerar').onclick = generar;
 
 // botón automático: ▶ genera ya y sigue generando uno atrás de otro con los parámetros del panel,
 // oculta todo menos este botón (pasa a ■) · ■ vuelve a mostrar el panel; el patrón que se está tejiendo termina
+// al cambiar, el botón viaja entre su lugar en el panel y la esquina: se mide antes y después
+// y se anima desde donde estaba hasta donde queda
 document.getElementById('bAutomatico').onclick = () => {
-  automatico = document.body.classList.toggle('automatico');
   const bAutomatico = document.getElementById('bAutomatico');
+  const antes = bAutomatico.getBoundingClientRect();
+  automatico = document.body.classList.toggle('automatico');
+  const despues = bAutomatico.getBoundingClientRect();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    bAutomatico.animate([
+      { transform: `translate(${antes.left - despues.left}px, ${antes.top - despues.top}px)` },
+      { transform: 'none' }
+    ], { duration: 600, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+  }
   bAutomatico.setAttribute('aria-pressed', automatico);
   bAutomatico.setAttribute('aria-label', automatico ? 'detener automático' : 'generar automático');
   cerrarSelector();
